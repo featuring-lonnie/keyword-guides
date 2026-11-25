@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>쓰기 스큐 — 아무도 부딪히지 않았는데 규칙이 깨지는 이유</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-soft: #161b22;
+    --bg-card: #1a2029;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --text-dim: #9aa7b4;
+    --text-faint: #6b7683;
+    --accent: #58a6ff;
+    --accent-2: #7ee787;
+    --cmd: #ff9e64;
+    --qry: #79c0ff;
+    --warn: #f0b429;
+    --danger: #f47067;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    --maxw: 860px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --bg-card: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --text-dim: #57606a;
+      --text-faint: #8c959f;
+      --accent: #0969da;
+      --accent-2: #1a7f37;
+      --cmd: #bc4c00;
+      --qry: #0550ae;
+      --warn: #9a6700;
+      --danger: #cf222e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 22px; }
+
+  header.hero {
+    padding: 72px 0 48px;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(1200px 400px at 50% -50%, rgba(88,166,255,0.10), transparent);
+  }
+  .eyebrow {
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 18px;
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  .lede { font-size: 19px; color: var(--text-dim); max-width: 680px; margin: 0; }
+  .quote-hero {
+    margin: 22px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent);
+    background: var(--bg-soft); border-radius: 0 8px 8px 0; font-size: 16px; color: var(--text-dim);
+  }
+  .quote-hero strong { color: var(--text); }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .pill {
+    font-size: 13px; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  nav.toc {
+    margin: 34px 0; padding: 22px 24px; background: var(--bg-soft);
+    border: 1px solid var(--border); border-radius: 14px;
+  }
+  nav.toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin: 0 0 14px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+  nav.toc li { margin: 5px 0; break-inside: avoid; }
+  nav.toc a { color: var(--text); text-decoration: none; font-size: 15px; }
+  nav.toc a:hover { color: var(--accent); }
+
+  main { padding: 10px 0 80px; }
+  section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  h2.sec {
+    font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 6px; scroll-margin-top: 20px;
+  }
+  h2.sec .num {
+    display: inline-block; font-family: var(--mono); font-size: 15px; color: var(--accent);
+    background: rgba(88,166,255,0.12); border-radius: 8px; padding: 2px 10px; margin-right: 12px;
+    vertical-align: middle; font-weight: 600;
+  }
+  h3 { font-size: 20px; font-weight: 700; margin: 30px 0 10px; letter-spacing: -0.01em; }
+  h4 { font-size: 16px; font-weight: 700; margin: 22px 0 8px; color: var(--text); }
+  p { margin: 12px 0; }
+  strong { color: var(--text); font-weight: 700; }
+  a { color: var(--accent); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 7px 0; }
+
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    padding: 1.5px 6px; border-radius: 6px; color: var(--accent-2);
+  }
+  pre {
+    background: #0b0e13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; overflow-x: auto; margin: 16px 0; position: relative;
+    font-size: 14px; line-height: 1.6;
+  }
+  @media (prefers-color-scheme: light) { pre { background: #f6f8fa; } }
+  pre code { background: none; border: none; padding: 0; color: var(--text); font-size: 14px; }
+  .c-kw { color: #ff7b72; } .c-fn { color: #d2a8ff; } .c-str { color: #a5d6ff; }
+  .c-com { color: var(--text-faint); font-style: italic; } .c-num { color: #79c0ff; }
+  .c-ok { color: var(--accent-2); } .c-bad { color: var(--danger); }
+  @media (prefers-color-scheme: light) {
+    .c-kw { color: #cf222e; } .c-fn { color: #8250df; } .c-str { color: #0a3069; } .c-num { color: #0550ae; }
+  }
+  .code-label {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-faint); margin: 18px 0 -8px;
+  }
+
+  .box {
+    margin: 20px 0; padding: 16px 20px; border-radius: 12px;
+    border: 1px solid var(--border); border-left-width: 4px; background: var(--bg-card);
+  }
+  .box .tag { font-weight: 700; font-size: 14px; display: block; margin-bottom: 4px; }
+  .box p:first-of-type { margin-top: 4px; }
+  .box p:last-child { margin-bottom: 0; }
+  .box.tip { border-left-color: var(--accent-2); }
+  .box.tip .tag { color: var(--accent-2); }
+  .box.warn { border-left-color: var(--warn); }
+  .box.warn .tag { color: var(--warn); }
+  .box.danger { border-left-color: var(--danger); }
+  .box.danger .tag { color: var(--danger); }
+  .box.note { border-left-color: var(--accent); }
+  .box.note .tag { color: var(--accent); }
+  .box.analogy { border-left-color: #d2a8ff; }
+  .box.analogy .tag { color: #d2a8ff; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+  .split .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; background: var(--bg-card); }
+  .split .card.cmd { border-top: 3px solid var(--cmd); }
+  .split .card.qry { border-top: 3px solid var(--qry); }
+  .split .card h4 { margin-top: 0; font-size: 18px; }
+  .split .card.cmd h4 { color: var(--cmd); }
+  .split .card.qry h4 { color: var(--qry); }
+  .split .card ul { padding-left: 18px; margin: 8px 0 0; font-size: 15px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+
+  .diagram {
+    font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; overflow-x: auto; color: var(--text-dim); margin: 18px 0;
+  }
+  .kicker { color: var(--text-dim); font-size: 15px; margin: 2px 0 18px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: 1fr; } }
+  .stat {
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--bg-card);
+  }
+  .stat .big { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .stat .lbl { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  .ladder { counter-reset: step; margin: 20px 0; padding: 0; list-style: none; }
+  .ladder li {
+    position: relative; padding: 14px 18px 14px 60px; margin: 12px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .ladder li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 16px; top: 14px; width: 30px; height: 30px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .ladder li strong { display: block; margin-bottom: 3px; }
+
+  .timeline { margin: 20px 0; padding: 0; list-style: none; }
+  .timeline li {
+    position: relative; padding: 12px 18px 12px 110px; margin: 10px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .timeline li .yr {
+    position: absolute; left: 16px; top: 14px;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent);
+  }
+  .timeline li strong { display: block; margin-bottom: 2px; }
+  .timeline li span.desc { font-size: 15px; color: var(--text-dim); }
+  @media (max-width: 640px) {
+    .timeline li { padding-left: 18px; padding-top: 38px; }
+  }
+
+  footer { padding: 40px 0 60px; color: var(--text-faint); font-size: 14px; }
+  footer h3 { color: var(--text-dim); font-size: 15px; }
+  footer a { color: var(--text-dim); }
+  footer ul { padding-left: 20px; }
+
+  .tldr {
+    background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(126,231,135,0.06));
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin: 24px 0;
+  }
+  .tldr .tag { color: var(--accent); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p { margin: 8px 0 0; font-size: 16px; }
+
+  /* ===== 모바일 대응 (mobile) ===== */
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    header.hero { padding: 48px 0 34px; }
+    h1 { font-size: clamp(25px, 7.2vw, 34px); }
+    .lede { font-size: 17px; }
+    .quote-hero { font-size: 15px; padding: 11px 15px; }
+    .pill { font-size: 12px; padding: 5px 11px; }
+    main { padding: 6px 0 56px; }
+    section { padding: 26px 0; }
+    h2.sec { font-size: clamp(21px, 5.6vw, 26px); }
+    h2.sec .num { font-size: 13px; padding: 2px 8px; margin-right: 9px; }
+    h3 { font-size: 18px; }
+
+    /* 긴 식별자(innodb_flush_log_at_trx_commit 등)가 표·문단을 밀어내지 않도록 */
+    /* 긴 토큰은 code 안에만 있으므로 줄바꿈 허용은 code로 한정한다.
+       셀 전체에 걸면 'PostgreSQL'이 글자 단위로 쪼개진다. */
+    code { overflow-wrap: anywhere; }
+    th, td { padding: 9px 10px; font-size: 14px; }
+    th { font-size: 12px; }
+    td code, th code { font-size: 0.82em; }
+
+    pre { padding: 14px 15px; }
+    pre, pre code { font-size: 13px; }
+    .diagram { font-size: 11px; padding: 15px; line-height: 1.45; }
+    .box { padding: 14px 16px; }
+    .tldr { padding: 17px 18px; }
+    .tldr p { font-size: 15px; }
+    .stat .big { font-size: 23px; }
+    .ladder li { padding: 13px 15px 13px 52px; }
+    .ladder li::before { left: 13px; top: 13px; width: 27px; height: 27px; font-size: 14px; }
+    nav.toc { padding: 18px 18px; margin: 26px 0; }
+    footer { padding: 30px 0 48px; }
+
+    /* index.html 카드 */
+    a.card { padding: 17px 18px; }
+    a.card h3 { font-size: 19px; }
+    a.card .date { margin-left: 0; width: 100%; order: 3; }
+    a.card .desc, a.card .quote { font-size: 14px; }
+  }
+
+  /* ===== 목록 back-link ===== */
+  .backlink {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 500; text-decoration: none;
+    color: var(--text-dim); margin-bottom: 20px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft);
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .backlink:hover { color: var(--accent); border-color: var(--accent); }
+  footer .backlink { margin: 26px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+    <div class="eyebrow">금주의 키워드 · 주니어 개발자용</div>
+    <h1>쓰기 스큐(Write Skew)<br>아무도 부딪히지 않았는데 규칙이 깨지는 이유</h1>
+    <p class="lede">오늘 밤 당직 의사는 두 명입니다. 두 사람이 동시에 "다른 한 명이 남으니 나는 빠져도 된다"를 확인하고, 각자 자기 행만 고쳤습니다. 같은 행을 건드린 사람이 없으니 기다림도 에러도 없이 둘 다 커밋됐고, 그날 밤 당직은 0명이 됐습니다. 데이터베이스는 무엇을 놓쳤고, 무엇을 해야 이것을 잡을까요?</p>
+    <p class="quote-hero">💬 <strong>"서로 다른 데이터를 수정하는 격리된 트랜잭션이 서로 충돌하지 않았는데도 데이터 정합성이 깨질 수 있음."</strong></p>
+    <div class="meta-row">
+      <span class="pill">☕ 읽는 데 ~48분</span>
+      <span class="pill">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+      <span class="pill">🔬 PostgreSQL · MySQL 두 세션으로 직접 돌려 봄</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TOC ============ -->
+<div class="wrap">
+  <nav class="toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#intro">충돌하지 않았다는 건 누구 기준인가</a></li>
+      <li><a href="#terms">뒤에서 계속 쓰는 말</a></li>
+      <li><a href="#see">쓰기 스큐를 직접 보기</a></li>
+      <li><a href="#choice1">선택 ① 스냅샷으로 읽고, 같은 행만 검사한다</a></li>
+      <li><a href="#shape">쓰기 스큐는 어떤 모양으로 나타나나</a></li>
+      <li><a href="#choice2">선택 ② 판단 근거가 된 행을 잠근다</a></li>
+      <li><a href="#choice3">선택 ③ 규칙을 제약조건으로 적는다</a></li>
+      <li><a href="#choice4">선택 ④ 일부러 부딪힐 행을 만든다</a></li>
+      <li><a href="#choice5">선택 ⑤ 읽은 것까지 데이터베이스가 추적한다</a></li>
+      <li><a href="#django">실무 — Django 에서</a></li>
+      <li><a href="#cheatsheet">한 장 요약 치트시트</a></li>
+    </ol>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- ============ 00 ============ -->
+  <section id="intro">
+    <h2 class="sec"><span class="num">00</span>충돌하지 않았다는 건 누구 기준인가</h2>
+    <p class="kicker">질문의 전제부터 짚고, 짧은 답을 먼저 둡니다</p>
+    <p>코멘트의 문장은 사실입니다. 다만 "충돌하지 않았다"는 데이터베이스의 기준입니다. 데이터베이스가 충돌로 세는 것은 대개 <strong>두 트랜잭션이 같은 행을 고치려 할 때</strong>입니다. "격리된"도 마찬가지입니다. 흔히 쓰는 격리 수준(<code>READ COMMITTED</code>, <code>REPEATABLE READ</code>)은 남이 커밋하지 않은 값을 숨기고, 같은 행을 동시에 고치려는 쪽을 기다리게 할 뿐입니다. <strong>내가 판단 근거로 읽은 데이터를 남이 그사이 바꿨는지는 보지 않습니다.</strong></p>
+    <p>그런데 "당직은 최소 한 명", "같은 회의실의 같은 시간대에는 예약 하나" 같은 규칙은 여러 행을 함께 봐야 지켜졌는지 알 수 있습니다. 두 트랜잭션이 같은 행들을 읽고 규칙을 확인한 뒤 각자 <strong>다른 행</strong>에 쓰면, 각자의 판단은 옳았는데 합쳐진 결과는 규칙을 어깁니다. 이것이 쓰기 스큐입니다.</p>
+    <p>짧은 답은 이렇습니다. <strong>데이터베이스는 행을 지키고, 규칙은 행 사이에 있습니다.</strong> 막는 길은 크게 넷입니다. 판단 근거가 된 행을 잠그거나, 규칙을 제약조건으로 데이터베이스에 적거나, 일부러 부딪힐 행을 하나 정해 거기서 줄을 세우거나, 가장 강한 격리 수준을 써서 데이터베이스가 읽은 것까지 추적하게 하는 것입니다. 각 방법이 무엇을 얻고 무엇을 내주는지가 이 문서의 본론이고, 다 읽으면 "조회해서 확인하고 저장한다"는 흔한 코드가 언제 위험한지 스스로 판단할 수 있습니다.</p>
+  </section>
+
+  <!-- ============ 01 ============ -->
+  <section id="terms">
+    <h2 class="sec"><span class="num">01</span>뒤에서 계속 쓰는 말</h2>
+    <p class="kicker">트랜잭션, 격리 수준, 스냅샷, 불변식</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 트랜잭션 · 세이브포인트</span>
+      <p><strong>트랜잭션</strong>은 전부 반영(커밋)되거나 전부 취소(롤백)되는 SQL 묶음입니다. Django 에서는 가장 바깥 <code>transaction.atomic()</code> 블록 하나가 트랜잭션 하나입니다. 그 안에 <code>atomic()</code> 을 또 열면 새 트랜잭션이 아니라 <strong>세이브포인트</strong>가 됩니다. 세이브포인트는 트랜잭션 안에서 거기까지만 되돌릴 수 있는 중간 지점이고, 격리 수준 같은 성질은 바깥 트랜잭션의 것을 따릅니다.</p>
+    </div>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 격리 수준 · 스냅샷</span>
+      <p><strong>격리 수준</strong>은 한 트랜잭션이 남의 동시 작업에서 얼마나 떨어져 있을지 고르는 설정입니다. SQL 표준은 이름과 막을 현상만 정하고 방법은 벤더에게 맡겨서, 같은 이름도 데이터베이스마다 다르게 동작합니다. 기본값은 PostgreSQL 이 <code>READ COMMITTED</code>, MySQL 의 저장 엔진 InnoDB 가 <code>REPEATABLE READ</code> 입니다. <strong>스냅샷</strong>은 어떤 순간에 커밋돼 있던 데이터를 찍은 사진으로, 스냅샷으로 읽는 동안에는 그 뒤에 남이 커밋한 변경이 보이지 않습니다. PostgreSQL 의 <code>READ COMMITTED</code> 는 <strong>문장마다</strong> 스냅샷을 새로 찍고, <code>REPEATABLE READ</code> 는 트랜잭션의 첫 문장에서 한 번 찍어 끝까지 씁니다.</p>
+    </div>
+
+    <p>트랜잭션 하나만 돌 때는 코드가 규칙을 확인하고 쓰므로 데이터가 늘 지켜야 하는 규칙, 곧 <strong>불변식</strong>이 깨지지 않습니다. 문제는 웹 서버가 요청을 동시에 처리하면서 생깁니다. 이 문서에 나오는 이상 현상은 셋입니다.</p>
+
+    <table>
+      <thead><tr><th>이상 현상</th><th>무슨 일이 생기나</th></tr></thead>
+      <tbody>
+        <tr><td>팬텀(phantom)</td><td>같은 조건으로 두 번 조회했는데, 그사이 남이 넣은 행이 새로 나타난다</td></tr>
+        <tr><td>갱신 분실(lost update)</td><td>둘이 <strong>같은 행</strong>을 읽고 각자 계산해 저장해서, 먼저 저장한 쪽의 변경이 사라진다</td></tr>
+        <tr><td>쓰기 스큐(write skew)</td><td>둘이 같은 데이터를 읽고 판단한 뒤 <strong>서로 다른 행</strong>에 저장해서, 둘을 합친 결과가 규칙을 어긴다</td></tr>
+      </tbody>
+    </table>
+
+    <p>마지막 두 줄은 둘 다 "읽고, 판단하고, 쓴다"에서 생깁니다. <strong>같은 행에 쓰면 갱신 분실, 서로 다른 행에 쓰면 쓰기 스큐</strong>입니다. 이 차이 하나 때문에 갱신 분실을 잡는 장치가 쓰기 스큐는 놓칩니다. 03장이 그 이유입니다.</p>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section id="see">
+    <h2 class="sec"><span class="num">02</span>쓰기 스큐를 직접 보기</h2>
+    <p class="kicker">당직 의사 두 명, 세션 두 개</p>
+    <p>당직표 테이블에 같은 교대(shift 1)의 의사 두 명이 당직으로 등록돼 있습니다. "빠지기" 기능은 남은 당직 수를 세고, 두 명 이상일 때만 자기 행을 당직 해제합니다. 혼자 돌면 문제없는 코드입니다.</p>
+
+    <p class="code-label">당직 빠지기 — 흔히 쓰는 모양</p>
+<pre><code><span class="c-kw">def</span> <span class="c-fn">leave_on_call</span>(doctor_id, shift_id):
+    <span class="c-kw">with</span> transaction.atomic():
+        n = Doctor.objects.filter(shift_id=shift_id, on_call=<span class="c-kw">True</span>).count()   <span class="c-com"># ① 조회</span>
+        <span class="c-kw">if</span> n &lt; <span class="c-num">2</span>:                                                          <span class="c-com"># ② 판단</span>
+            <span class="c-kw">raise</span> CannotLeave(<span class="c-str">"당직이 한 명만 남습니다"</span>)
+        Doctor.objects.filter(id=doctor_id).update(on_call=<span class="c-kw">False</span>)          <span class="c-com"># ③ 쓰기</span></code></pre>
+
+    <p>alice 와 bob 이 거의 동시에 버튼을 누릅니다. 두 요청은 각자 트랜잭션 A 와 B 가 됩니다.</p>
+
+    <div class="diagram">시간 ─────────────────────────────────────────────────▶
+
+A (alice)  BEGIN  count → 2   UPDATE alice off           COMMIT ✔
+B (bob)       BEGIN  count → 2     UPDATE bob off              COMMIT ✔
+                       ↑
+            둘 다 "2명"을 근거로 판단했다
+            A 가 고친 alice 행과 B 가 고친 bob 행은 다른 행이다
+
+결과: 당직 0명</div>
+
+    <p>이 상황을 로컬 PostgreSQL 14 에 두 세션을 띄워 격리 수준별로 그대로 돌렸습니다. 순서는 A 조회 → B 조회 → A 쓰기 → B 쓰기 → A 커밋 → B 커밋입니다.</p>
+
+    <p class="code-label">실측 — PostgreSQL 14, 두 세션 (발췌)</p>
+<pre><code>READ COMMITTED    A: COMMIT 성공   B: COMMIT 성공           <span class="c-bad">최종 당직 0명</span>
+REPEATABLE READ   A: COMMIT 성공   B: COMMIT 성공           <span class="c-bad">최종 당직 0명</span>
+SERIALIZABLE      A: COMMIT 성공   B: ERROR 40001 could not serialize access
+                                      due to read/write dependencies
+                                      among transactions     <span class="c-ok">최종 당직 1명</span></code></pre>
+
+    <div class="box note">
+      <span class="tag">📎 용어: SQLSTATE 와 40001</span>
+      <p><strong>SQLSTATE</strong>는 SQL 표준이 정한 다섯 글자짜리 에러 코드입니다. 메시지 문구는 상황마다 달라도 코드는 같아서, 프로그램은 코드로 에러 종류를 가립니다. <code>40001</code> 은 "직렬화 실패"로, 동시에 돈 트랜잭션 때문에 이 트랜잭션을 끝냈으니 처음부터 다시 하면 될 수 있다는 뜻입니다. PostgreSQL 은 03장의 같은 행 충돌과 08장의 <code>SERIALIZABLE</code> 실패를 이 코드로 알리고, 데드락은 따로 <code>40P01</code> 로 알립니다. 둘 다 재시도하면 될 수 있는 실패입니다.</p>
+    </div>
+
+    <p>0명이 왜 잘못된 결과인지는 "하나씩 돌렸다면"을 생각하면 분명해집니다. A 가 먼저 끝까지 돌았다면 B 는 1명을 세고 거절당합니다. B 가 먼저였다면 A 가 거절당합니다. 어느 순서든 결과는 1명입니다. <strong>0명은 어떤 순서로 하나씩 돌려도 나올 수 없는 결과</strong>입니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 직렬화 가능(serializable)</span>
+      <p>동시에 돌린 트랜잭션들의 결과가 그것들을 <strong>어떤 순서로 하나씩</strong> 돌린 결과와 같으면 "직렬화 가능하다"고 합니다. 직렬화 가능하면, 혼자 돌 때 불변식을 지키는 트랜잭션은 동시에 돌아도 불변식을 지킵니다. 격리 수준 <code>SERIALIZABLE</code> 의 이름이 여기서 왔습니다.</p>
+    </div>
+
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section id="choice1">
+    <h2 class="sec"><span class="num">03</span>선택 ① 스냅샷으로 읽고, 같은 행만 검사한다</h2>
+    <p class="kicker">격리 수준이 쓰기 스큐를 놓치는 이유</p>
+    <p><code>REPEATABLE READ</code> 를 쓰면 막힐 것 같지만, 재현 결과는 0명이었습니다. 이유는 이 수준을 구현한 방식에 있습니다. PostgreSQL 문서는 자기 <code>REPEATABLE READ</code> 가 <strong>스냅샷 격리</strong>(Snapshot Isolation)라는 기법으로 구현돼 있다고 밝힙니다. 스냅샷 격리의 규칙은 두 줄입니다.</p>
+    <ol class="ladder">
+      <li><strong>읽기 — 사진만 본다</strong>트랜잭션은 첫 문장이 시작할 때 찍은 스냅샷만 읽습니다. 남이 그 뒤에 커밋한 것은 보이지 않습니다. 읽기는 잠금을 걸지 않으므로 누구도 기다리게 하지 않고, 트랜잭션 내내 일관된 데이터를 봅니다.</li>
+      <li><strong>쓰기 — 내가 고치거나 잠그는 행만 검사한다</strong><code>UPDATE</code> 는 고친 행에 잠금을 걸고 커밋할 때까지 쥡니다. 같은 행을 고치거나 잠그려는 다른 트랜잭션은 기다립니다. 기다렸든 아니든, 고치거나 잠그려는 행을 내 스냅샷 이후에 남이 바꿔 커밋했다면 PostgreSQL 은 <code>ERROR: could not serialize access due to concurrent update</code>(<code>40001</code>)로 끝냅니다. 갱신 분실은 이 규칙으로 잡힙니다.</li>
+    </ol>
+    <p>당직 예에서 A 는 alice, B 는 bob 을 고쳐 2번 규칙에 걸리지 않고, 1번 규칙 때문에 B 는 A 가 alice 를 해제한 것을 보지 못합니다. 데이터베이스는 "<strong>판단 근거로 읽은 행이 그사이 바뀌었나</strong>"를 확인할 수 없었습니다. 잠금을 걸지 않는 읽기는 아무 흔적도 남기지 않아서, 누가 무엇을 읽었는지 모르니 흔적이 남는 쓰기 잠금끼리만 검사하게 됩니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">흔적을 남기지 않는 가벼운 읽기</p>
+        <ul><li>읽기는 쓰기를 기다리지 않고, 쓰기도 읽기를 기다리지 않는다</li><li>트랜잭션 내내 같은 데이터를 본다</li><li>같은 행에 대한 충돌은 쓰기 잠금만으로 싸게 잡는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">읽은 것에 근거한 판단의 검사</p>
+        <ul><li>읽은 흔적이 없으니 판단 근거가 바뀌어도 모른다</li><li>쓴 행이 겹치지 않으면 규칙이 깨져도 둘 다 커밋된다</li></ul>
+      </div>
+    </div>
+
+    <div class="box warn">
+      <span class="tag">⚠️ READ COMMITTED 와 InnoDB 는 2번 규칙도 없다</span>
+      <p>PostgreSQL 의 기본값인 <code>READ COMMITTED</code> 는 같은 행을 고칠 때 에러를 내지 않습니다. 기다렸다가 앞 트랜잭션이 커밋한 최신 행 위에 이어서 씁니다. MySQL InnoDB 는 <code>REPEATABLE READ</code> 에서도 일반 <code>SELECT</code> 만 스냅샷으로 읽고, <code>UPDATE</code> 는 최신 커밋 값 위에 씁니다. 두 경우 모두 2번 규칙이 없으니, 쓰기 스큐는 물론 앱이 읽은 값으로 계산해 저장하는 갱신 분실도 막지 못합니다.</p>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 스냅샷 격리, 쓴 행끼리만 비교하는 충돌 검사, 그리고 그 틈인 쓰기 스큐.</p>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section id="shape">
+    <h2 class="sec"><span class="num">04</span>쓰기 스큐는 어떤 모양으로 나타나나</h2>
+    <p class="kicker">"조회 → 판단 → 다른 곳에 쓰기"</p>
+    <p>쓰기 스큐가 나는 코드는 거의 같은 모양입니다.</p>
+    <ol class="ladder">
+      <li><strong>조회</strong>조건에 맞는 행들을 읽는다(개수, 합계, 존재 여부).</li>
+      <li><strong>판단</strong>조회 결과를 보고 진행할지 정한다.</li>
+      <li><strong>쓰기</strong>쓰고 나면 1번 조회의 결과가 달라진다. 그런데 쓰는 행이 1번에서 읽은 행과 다르다.</li>
+    </ol>
+    <p>3번의 쓰기가 1번의 답을 바꾸는데 쓰는 행이 다르면, 동시에 도는 두 트랜잭션이 서로의 판단 근거를 무너뜨립니다. 실무에서 만나는 예를 모으면 다음과 같습니다.</p>
+
+    <table>
+      <thead><tr><th>규칙</th><th>① 조회</th><th>③ 쓰기</th></tr></thead>
+      <tbody>
+        <tr><td>당직 최소 한 명</td><td>당직 중인 의사 수</td><td>자기 행 당직 해제 (기존 행 수정)</td></tr>
+        <tr><td>두 계좌 합계 ≥ 0</td><td>두 계좌의 잔액</td><td>한 계좌에서만 출금 (기존 행 수정)</td></tr>
+        <tr><td>회의실 시간 겹침 금지</td><td>그 시간대 예약</td><td>새 예약 행 추가</td></tr>
+        <tr><td>아이디 중복 금지</td><td>같은 아이디의 사용자</td><td>새 사용자 행 추가</td></tr>
+        <tr><td>쿠폰 한 사람당 한 번</td><td>이 사람의 사용 기록</td><td>새 사용 기록 행 추가</td></tr>
+      </tbody>
+    </table>
+
+    <p>위 두 줄과 아래 세 줄은 성질이 다릅니다. 위 두 줄은 이미 있는 행을 고칩니다. 아래 세 줄은 <strong>"아직 없다"를 확인하고 새 행을 넣습니다.</strong> 01장 표의 팬텀, 곧 조회 조건에 맞는 행이 나중에 새로 생기는 현상이 판단을 무너뜨리는 경우라, 이 문서에서는 팬텀형 쓰기 스큐라고 부르겠습니다. 팬텀형은 조회 결과가 비어 있어서 더 까다롭고, 다음 장에서 그 이유가 드러납니다.</p>
+
+    <p>아래 실측에서 <code>during</code> 은 예약 시간 범위 칼럼입니다. <code>&amp;&amp;</code> 는 두 범위가 겹치는지 보는 PostgreSQL 연산자이고, <code>[10:00, 11:00)</code> 은 10시 이상 11시 미만이라는 뜻입니다.</p>
+    <p class="code-label">실측 — 회의실 예약, PostgreSQL REPEATABLE READ (발췌)</p>
+<pre><code>A: SELECT count(*) ... room=1 AND during &amp;&amp; [10:00, 11:00)   → 0
+B: SELECT count(*) ... room=1 AND during &amp;&amp; [10:00, 11:00)   → 0
+A: INSERT 예약 [10:00, 11:00)
+B: INSERT 예약 [10:30, 11:30)
+A: COMMIT 성공   B: COMMIT 성공                    <span class="c-bad">→ 겹치는 예약 2건</span></code></pre>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section id="choice2">
+    <h2 class="sec"><span class="num">05</span>선택 ② 판단 근거가 된 행을 잠근다</h2>
+    <p class="kicker"><code>SELECT ... FOR UPDATE</code> — 읽기를 쓰기 충돌로 바꾸기</p>
+    <p>03장에서 본 대로, 데이터베이스가 흔적을 남기고 검사하는 것은 쓰기 잠금뿐입니다. 그렇다면 판단 근거로 <strong>읽은 행에도 쓰기 잠금을 걸어</strong> 쓴 행처럼 취급하게 만들면 됩니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: SELECT ... FOR UPDATE</span>
+      <p>읽으면서 그 행들에 쓰기용 잠금을 거는 조회입니다. 다른 트랜잭션이 같은 행을 <code>FOR UPDATE</code> 로 읽거나 고치려 하면, 잠금을 건 트랜잭션이 커밋하거나 롤백할 때까지 기다립니다. 일반 <code>SELECT</code> 는 이 잠금을 기다리지 않습니다.</p>
+    </div>
+
+    <p class="code-label">실측 — PostgreSQL, 당직 행을 FOR UPDATE 로 읽기 (발췌)</p>
+<pre><code><span class="c-com">-- READ COMMITTED</span>
+A: FOR UPDATE → [alice, bob]
+B: FOR UPDATE → ... 대기
+A: UPDATE alice off; COMMIT
+B: (대기가 풀리며) → [bob]          <span class="c-ok">← 1명이라 앱이 거절. 최종 1명</span>
+
+<span class="c-com">-- REPEATABLE READ</span>
+A: FOR UPDATE → [alice, bob]
+B: FOR UPDATE → ... 대기
+A: UPDATE alice off; COMMIT
+B: (대기가 풀리며) ERROR 40001 could not serialize access due to concurrent update
+                                   <span class="c-ok">← 재시도하면 1명을 보고 거절</span></code></pre>
+
+    <p>막는 방식은 다릅니다. <code>READ COMMITTED</code> 의 B 는 기다린 뒤 바뀐 행이 아직 <code>WHERE</code> 조건에 맞는지 다시 확인하고, 당직이 아니게 된 alice 를 결과에서 뺍니다. <code>REPEATABLE READ</code> 의 B 는 스냅샷 이후에 바뀐 행을 잠그려 해서 03장의 2번 규칙에 걸립니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 비관적 잠금 · 읽기 승격</span>
+      <p>충돌이 날 거라고 보고 미리 잠그는 방식을 <strong>비관적 잠금</strong>, 기다리지 않고 진행하다가 충돌이 드러나면 실패시키는 방식을 낙관적이라고 부릅니다(08장). 읽은 행을 쓰기 충돌 대상으로 끌어올리는 이 기법(promotion)을 여기서는 <strong>읽기 승격</strong>이라 옮깁니다. 행 잠금을 테이블 잠금으로 바꾸는 "잠금 승격"과는 다른 말입니다.</p>
+    </div>
+
+    <p>이 방법의 구멍은 대부분 한 가지에서 나옵니다. <strong>무엇을 잠글지가 조회 결과에 달려 있습니다.</strong></p>
+    <ul>
+      <li><strong>결과가 비면 잠글 행이 없다.</strong> 04장의 팬텀형이 여기 걸립니다. 아래 실측처럼 PostgreSQL 은 둘 다 빈 결과를 받고 그대로 진행합니다. InnoDB <code>REPEATABLE READ</code> 는 빈 결과여도 인덱스 값 사이의 틈을 잠그는 <strong>갭 잠금</strong>을 겁니다. 갭 잠금끼리는 서로 막지 않아 A 와 B 가 둘 다 같은 틈을 잠그고, 각자 INSERT 하려다 상대의 갭 잠금을 기다리는 데드락이 됩니다. InnoDB 가 한쪽을 끝내니 막기는 하지만 재시도가 필요합니다. 틈은 이웃한 인덱스 값 사이 전체라, 테이블이 비어 있던 재현에서는 2번 회의실 INSERT 까지 기다렸습니다. InnoDB 도 <code>READ COMMITTED</code> 에서는 갭 잠금을 쓰지 않습니다.</li>
+      <li><strong>잠그는 행과 순서가 엇갈린다.</strong> 두 트랜잭션이 여러 행을 서로 다른 순서로 잠그면 서로를 기다리는 <strong>데드락</strong>이 됩니다. 데이터베이스는 이것을 감지해 한쪽을 에러로 끝내므로, 그쪽은 재시도해야 합니다.</li>
+      <li><strong>집계를 그대로 쓸 수 없다.</strong> PostgreSQL 에 <code>SELECT count(*) ... FOR UPDATE</code> 를 보내면 <code>ERROR: FOR UPDATE is not allowed with aggregate functions</code> 가 납니다. 잠그는 조회를 서브쿼리로 넣고 바깥에서 세야 합니다. Django 에는 더 조용한 함정이 있습니다(09장).</li>
+      <li><strong>규칙을 건드리는 모든 경로가 잊지 않아야 한다.</strong> 관리자 화면이나 배치 작업 하나가 일반 조회로 같은 판단을 하면 다시 뚫립니다. 뒤의 ④와 ⑤도 이 숙제를 안고 갑니다.</li>
+    </ul>
+
+    <p class="code-label">실측 — 회의실 예약, 빈 결과를 FOR UPDATE (발췌)</p>
+<pre><code><span class="c-com">-- PostgreSQL READ COMMITTED</span>
+A: SELECT id ... room=1 AND 시간 겹침 FOR UPDATE   → []
+B: SELECT id ... room=1 AND 시간 겹침 FOR UPDATE   → []     <span class="c-com">← 잠글 행이 없어 기다리지 않음</span>
+A: INSERT; COMMIT    B: INSERT; COMMIT             <span class="c-bad">→ 겹치는 예약 2건</span>
+
+<span class="c-com">-- MySQL 8.4 REPEATABLE READ (같은 순서)</span>
+A: SELECT ... FOR UPDATE → []    B: SELECT ... FOR UPDATE → []   <span class="c-com">← 둘 다 갭 잠금</span>
+A: INSERT → ... 대기                               <span class="c-com">← B 의 갭 잠금</span>
+B: INSERT → ERROR 1213 Deadlock found              <span class="c-ok">→ 예약 1건, B 는 재시도</span></code></pre>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">필요한 곳만 줄 세우기</p>
+        <ul><li>격리 수준을 바꾸지 않는다</li><li>규칙이 걸린 조회 하나만 한 줄로 선다</li><li>기존 행을 고치는 쓰기 스큐는 막는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">잠글 대상이 늘 정해져 있다는 보장</p>
+        <ul><li>팬텀형을 막을지가 데이터베이스와 격리 수준에 달렸다</li><li>잠그는 순서가 엇갈리면 데드락이 난다</li><li>한 경로라도 잠금을 빠뜨리면 조용히 깨진다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 읽기 승격, 비관적 잠금, 갭 잠금. 남은 숙제는 "잠글 대상이 조회 결과에 달려 있다"는 점입니다.</p>
+  </section>
+
+  <!-- ============ 06 ============ -->
+  <section id="choice3">
+    <h2 class="sec"><span class="num">06</span>선택 ③ 규칙을 제약조건으로 적는다</h2>
+    <p class="kicker">애플리케이션이 확인하지 말고 데이터베이스가 확인하게</p>
+    <p>팬텀형은 "아직 없다"를 확인하고 넣는 모양이었습니다. 이 규칙이 "이 행과 부딪히는 다른 행이 있으면 안 된다"로 표현된다면, 무엇을 잠글지 고민할 필요 없이 확인 자체를 데이터베이스에 넘길 수 있습니다. 제약조건(constraint)입니다.</p>
+    <p>아이디 중복 금지, 쿠폰 한 번 사용은 <code>UNIQUE</code> 로 적힙니다. 회의실 시간 겹침 금지는 PostgreSQL 의 <strong>배제 제약</strong>(exclusion constraint)으로 적힙니다. 배제 제약은 PostgreSQL 기능이라 MySQL 에는 같은 것이 없습니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 배제 제약 · GiST</span>
+      <p><strong>배제 제약</strong>은 "어떤 두 행도 이 조건을 동시에 만족하면 안 된다"를 선언합니다. <code>UNIQUE</code> 의 "같으면 안 된다"를 "겹치면 안 된다" 같은 다른 비교로 넓힌 것입니다. 두 제약 모두 인덱스가 함께 생기고, 검사는 그 인덱스로 합니다. 배제 제약이 쓰는 <strong>GiST</strong> 는 범위 겹침 같은 비교를 찾는 인덱스이고, 정수 <code>=</code> 도 함께 비교하려면 <code>btree_gist</code> 확장을 켭니다.</p>
+    </div>
+
+<pre><code><span class="c-kw">CREATE EXTENSION</span> btree_gist;
+<span class="c-kw">ALTER TABLE</span> bookings <span class="c-kw">ADD CONSTRAINT</span> no_overlap
+  <span class="c-kw">EXCLUDE USING</span> gist (room_id <span class="c-kw">WITH</span> =, during <span class="c-kw">WITH</span> &amp;&amp;);
+<span class="c-com">-- 같은 회의실(=)이면서 시간이 겹치는(&amp;&amp;) 두 행은 존재할 수 없다</span></code></pre>
+
+    <p class="code-label">실측 — PostgreSQL, 제약을 건 뒤 동시에 넣기 (발췌)</p>
+<pre><code><span class="c-com">-- 배제 제약, 회의실 예약</span>
+A: INSERT [10:00, 11:00)    → 성공 (아직 커밋 전)
+B: INSERT [10:30, 11:30)    → ... 대기
+A: COMMIT
+B: ERROR 23P01 conflicting key value violates exclusion constraint "no_overlap"</code></pre>
+
+    <p>B 는 A 가 커밋하기도 전에 멈췄습니다. 제약 검사는 스냅샷이 아니라 인덱스를 보고, 인덱스에는 커밋 전인 행도 들어 있기 때문입니다. 부딪히는 행이 커밋 전이면 새로 넣는 쪽은 그 결과를 기다립니다(PostgreSQL 문서). 격리 수준과 상관없이 <strong>제약은 실제로 있는 행끼리 비교</strong>하고, 그래서 팬텀형이 막힙니다. <code>UNIQUE</code> 도 같은 방식으로, 뒤에 넣은 쪽이 기다렸다가 <code>23505</code> 를 받습니다(재현).</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">어느 경로로 들어와도 지켜지는 규칙</p>
+        <ul><li>ORM·SQL 직접 실행·관리자 화면·배치 어디서 써도 같다</li><li>무엇을 잠글지 사람이 정할 필요가 없다</li><li>팬텀형을 막는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">표현할 수 있는 규칙의 폭</p>
+        <ul><li>제약은 "행 하나 안의 조건"(<code>CHECK</code>)이나 "두 행이 부딪히는가"(<code>UNIQUE</code>·<code>EXCLUDE</code>)까지만 말한다</li><li>"최소 한 명", "합계 ≥ 0"처럼 여러 행을 모아 세는 규칙은 적을 수 없다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 선언적 제약. 규칙은 두 종류로 나뉩니다. 두 행의 비교로 적히는 규칙과, 여러 행을 모아야 판정되는 집계 규칙입니다. 당직 예는 뒤쪽이라 아직 못 막습니다.</p>
+  </section>
+
+  <!-- ============ 07 ============ -->
+  <section id="choice4">
+    <h2 class="sec"><span class="num">07</span>선택 ④ 일부러 부딪힐 행을 만든다</h2>
+    <p class="kicker">충돌 구체화(materializing conflicts)</p>
+    <p>집계 규칙은 제약으로 적을 수 없고, 05장의 잠금은 대상이 조회 결과에 달려 있었습니다. 그렇다면 잠글 대상을 <strong>늘 존재하는 행 하나로 고정</strong>하면 됩니다. 규칙의 "주인"이 되는 행을 정하고, 규칙을 건드리는 트랜잭션은 그 행부터 잠급니다. 당직 규칙의 주인은 교대(shift) 행, 회의실 규칙의 주인은 회의실(room) 행입니다. 예약이 하나도 없어도 회의실 행은 있으니 팬텀형도 막히고, 주인 행을 잠근 뒤라면 집계도 일반 조회로 하면 됩니다. 보이지 않던 충돌을 실제로 부딪히는 행 하나로 만든다고 해서 "충돌 구체화"라고 부릅니다.</p>
+
+<pre><code><span class="c-kw">SELECT</span> id <span class="c-kw">FROM</span> shifts <span class="c-kw">WHERE</span> id = <span class="c-num">1</span> <span class="c-kw">FOR UPDATE</span>;                    <span class="c-com">-- 주인 행부터</span>
+<span class="c-kw">SELECT</span> count(*) <span class="c-kw">FROM</span> doctors <span class="c-kw">WHERE</span> shift_id = <span class="c-num">1</span> <span class="c-kw">AND</span> on_call;   <span class="c-com">-- 집계는 일반 조회로</span>
+<span class="c-kw">UPDATE</span> doctors <span class="c-kw">SET</span> on_call = false <span class="c-kw">WHERE</span> id = :me;</code></pre>
+
+    <p class="code-label">실측 — 주인 행 잠금, 격리 수준과 데이터베이스별 (발췌)</p>
+<pre><code>PostgreSQL  READ COMMITTED   B: 주인 행에서 대기 → A 커밋 → count 1  <span class="c-ok">→ 거절, 최종 1명</span>
+PostgreSQL  REPEATABLE READ  B: 주인 행에서 대기 → A 커밋 → count 2  <span class="c-bad">→ 진행, 최종 0명</span>
+MySQL 8.4   REPEATABLE READ  B: 주인 행에서 대기 → A 커밋 → count 1  <span class="c-ok">→ 거절, 최종 1명</span></code></pre>
+
+    <div class="box danger">
+      <span class="tag">⚠️ 함정: PostgreSQL REPEATABLE READ 에서는 잠그기만 해서는 안 막힌다</span>
+      <p>원인은 스냅샷을 찍는 시점입니다. 이 수준은 첫 문장이 시작할 때 스냅샷을 찍는데, 주인 행을 잠그는 문장도 문장이라 <strong>잠금을 기다리기 전에</strong> 스냅샷이 찍힙니다. 문장 순서를 바꿔도 같습니다. 잠금을 얻어도 B 의 스냅샷에는 A 의 커밋이 없어서 2명이 보입니다. A 는 주인 행을 잠그기만 하고 고치지는 않았으니 03장의 2번 규칙에도 걸리지 않습니다.</p>
+      <p>해결은 둘 중 하나입니다. 이 트랜잭션을 문장마다 스냅샷을 새로 찍는 <code>READ COMMITTED</code> 로 돌리면, 잠금을 얻은 뒤의 <code>count</code> 가 A 의 커밋을 봅니다. 아니면 주인 행을 잠그기만 하지 말고 실제로 고칩니다(<code>UPDATE shifts SET version = version + 1 WHERE id = 1</code>). 주인 행을 고치면 B 는 2번 규칙에 걸려 <code>40001</code> 을 받고, 트랜잭션 전체를 재시도하면 새 스냅샷에서 1명을 보고 거절합니다(재현). 그러니 이 방법에는 재시도 코드도 함께 필요합니다.</p>
+    </div>
+
+    <p>MySQL 은 같은 <code>REPEATABLE READ</code> 인데도 막혔습니다. InnoDB 는 스냅샷을 <strong>첫 일반(잠그지 않는) 조회 때</strong> 찍어서, 잠금을 얻은 뒤의 <code>count</code> 가 A 의 커밋을 봅니다. 주인 행을 잠그기 전에 일반 <code>SELECT</code> 가 하나라도 있었다면 그때 찍혀 똑같이 뚫립니다(재현). 쓰는 데이터베이스와 격리 수준에서 직접 확인하고 써야 합니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">잠글 대상을 하나로 고정하기</p>
+        <ul><li>집계 규칙도, 팬텀형도 막는다</li><li>잠그는 행이 하나라 순서가 엇갈리지 않는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">사람이 지키는 규약에 기대지 않기</p>
+        <ul><li>규칙을 건드리는 모든 경로가 주인 행 잠금(또는 갱신)을 지켜야 한다</li><li>지켜도 스냅샷 시점에 따라 뚫릴 수 있다</li><li>모델에 없던 주인 행이나 버전 칼럼을 들여야 할 수 있고, 같은 주인 아래의 쓰기는 한 줄로 선다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 충돌 구체화. ②와 ④는 사람이 지키는 잠금 규약에 기대고, ③은 적을 수 있는 규칙이 좁습니다. 사람이 빠뜨려도 막으려면 데이터베이스가 읽은 것까지 봐야 합니다.</p>
+  </section>
+
+  <!-- ============ 08 ============ -->
+  <section id="choice5">
+    <h2 class="sec"><span class="num">08</span>선택 ⑤ 읽은 것까지 데이터베이스가 추적한다</h2>
+    <p class="kicker">SERIALIZABLE — 읽기에 흔적을 남긴다</p>
+    <p>03장에서 쓰기 스큐의 뿌리는 "읽기가 흔적을 남기지 않는다"였고, 마지막 선택은 읽기에도 흔적을 남기는 것입니다. <code>SERIALIZABLE</code> 은 02장에서 정의한 직렬화 가능을 보장하고, 흔적을 남기는 방법은 벤더마다 다릅니다.</p>
+
+    <h3>PostgreSQL: 기다리게 하지 않는 표시(SSI)</h3>
+    <p>PostgreSQL 은 이 수준을 2008년 Cahill 등이 제안한 <strong>SSI</strong>(Serializable Snapshot Isolation)로 구현합니다. 읽기는 스냅샷 격리 그대로 하고, 읽을 때 지나간 행, 인덱스 페이지, 또는 테이블 전체에 "누가 여기를 읽었다"는 표시를 남깁니다. 문서에서는 이 표시를 <strong>술어 잠금</strong>(predicate lock, SIREAD 잠금)이라고 부르지만, 이름만 잠금이고 아무도 기다리게 하지 않습니다. 남이 표시가 붙은 곳을 고치면, 데이터베이스는 "읽은 쪽이 고친 쪽보다 먼저 돌았어야 한다"는 순서 제약을 기록합니다.</p>
+
+    <div class="diagram">A 는 bob 이 당직인 데이터를 읽었고, B 가 bob 을 해제했다
+  → A 가 본 데이터가 맞으려면 A 가 B 보다 먼저 돌았어야 한다     A ──▶ B
+
+B 는 alice 가 당직인 데이터를 읽었고, A 가 alice 를 해제했다
+  → B 가 본 데이터가 맞으려면 B 가 A 보다 먼저 돌았어야 한다     B ──▶ A
+
+A ──▶ B ──▶ A   고리가 생겼다
+  → "A 가 B 보다 먼저이면서 B 가 A 보다 먼저"인 순서는 없다
+  → 하나씩 돈 어떤 순서로도 설명되지 않는다 → 한쪽을 실패시킨다</div>
+
+    <p>PostgreSQL 은 고리를 끝까지 찾지 않습니다. 화살표 두 개가 X ──▶ Y ──▶ Z 처럼 이어진 모양을 "위험한 구조"라고 부르고, 여기에 <strong>사슬 끝의 Z 가 셋 중 가장 먼저 커밋했다</strong>는 조건이 더해지면 고리가 될 수 있다고 보고 끊습니다. 고리가 생기면 그 안에 Z 가 먼저 커밋한 위험한 구조가 반드시 하나 있다는 것이 증명돼 있어서, 그런 구조만 끊어도 충분하기 때문입니다(재현: X → Y → Z 순으로 커밋하면 셋 다 성공, Z 가 먼저면 Y 가 <code>40001</code>). 당직 예에서는 X 와 Z 가 모두 A 이고 A 가 먼저 커밋했으니, 가운데의 B 가 끊깁니다. 반대로 조건을 채우면 Z 가 X 로 돌아오지 않아도 끊습니다. 고리를 끝까지 찾는 것보다 싼 대신 오탐을 받아들인 것입니다. 실패는 커밋 때만이 아니라 조건이 갖춰지는 그 문장에서도 납니다. 재현에서는 당직 예와 회의실 예약 모두 B 가 <code>40001</code> 로 실패했고, 결과는 1명, 1건이었습니다. 회의실 예약에서는 인덱스가 없어 A 가 테이블 전체에 표시를 남겼고, B 가 넣은 새 행이 그 표시에 걸렸습니다. 그래서 팬텀형도 잡힙니다.</p>
+
+    <h3>대가 ①: 실패하는 커밋과 오탐</h3>
+    <p>이제는 같은 행을 건드리지 않아도 트랜잭션이 실패하고, PostgreSQL 문서는 판단 로직까지 포함해 <strong>트랜잭션 전체를 재시도</strong>하라고 말합니다. 자동 재시도는 없습니다. 오탐은 위의 구조 검사에서도, 표시가 거친 데서도 옵니다. 뒤쪽을 만들어 봤습니다. A 는 1번 교대, B 는 2번 교대의 당직을 세고 각자 자기 교대의 의사를 해제합니다. 둘은 아무 관계가 없습니다.</p>
+
+    <p class="code-label">실측 — PostgreSQL SERIALIZABLE, 서로 다른 교대 (발췌)</p>
+<pre><code>순차 스캔(인덱스 없음)        A: COMMIT 성공   B: <span class="c-bad">ERROR 40001</span> ... read/write dependencies
+인덱스 스캔(shift_id 인덱스,  A: COMMIT 성공   B: COMMIT 성공
+  enable_seqscan=off 로 강제)</code></pre>
+    <div class="box note">
+      <span class="tag">📎 용어: 순차 스캔 · 인덱스 스캔</span>
+      <p><strong>순차 스캔</strong>은 테이블의 모든 행을 처음부터 끝까지 훑는 조회 방식이고, <strong>인덱스 스캔</strong>은 인덱스로 조건에 맞는 행만 찾아가는 방식입니다. 어느 쪽을 쓸지는 데이터베이스가 테이블 크기와 인덱스를 보고 정합니다.</p>
+    </div>
+    <p>순차 스캔은 항상 "테이블 전체를 읽었다"는 표시를 남깁니다(PostgreSQL 문서). 그러면 서로가 고친 행이 상대가 읽은 범위(테이블 전체)에 들어가, 표시 단위에서는 고리가 생깁니다. 인덱스로 읽으면 표시가 읽은 행과 인덱스 페이지로 좁아져 오탐이 줄어듭니다. 다만 재현은 행이 몇 개뿐이라 <code>enable_seqscan=off</code> 로 인덱스 스캔을 강제한 결과입니다. 행이 적으면 인덱스가 있어도 순차 스캔을 고르니, 인덱스만 만들면 오탐이 사라진다고 보면 안 됩니다.</p>
+
+    <h3>대가 ②: 모든 경로가 SERIALIZABLE 이어야 한다</h3>
+    <p>이 보장은 <strong>SERIALIZABLE 트랜잭션끼리만</strong> 성립합니다. 표시를 남기고 검사하는 것이 SERIALIZABLE 트랜잭션뿐이라, A 는 SERIALIZABLE, B 는 READ COMMITTED 로 당직 예를 돌리면 둘 다 커밋되고 0명이 됩니다(재현). 격리 수준을 고르는 일은 여전히 사람 몫입니다.</p>
+
+    <h3>MySQL 과 Oracle: 같은 이름, 다른 동작</h3>
+    <p>MySQL InnoDB 의 <code>SERIALIZABLE</code> 은 읽기에 진짜 잠금을 겁니다. 일반 <code>SELECT</code> 를 <strong>공유 잠금</strong> 조회(<code>FOR SHARE</code>)로 바꾸고, autocommit(문장마다 바로 커밋하는 모드)이 켜진 채 문장 하나로 끝나는 <code>SELECT</code> 만 예외입니다. Django <code>atomic()</code> 안에서는 autocommit 이 꺼지니 바뀝니다. 공유 잠금은 여럿이 함께 걸 수 있지만 걸려 있는 동안 아무도 그 행을 고치지 못해서, 당직 예의 A 와 B 는 서로를 기다리는 데드락에 빠지고 한쪽이 <code>ERROR 1213</code> 으로 끝납니다(재현). <code>1213</code> 은 MySQL 의 에러 번호이고 SQLSTATE 는 <code>40001</code> 입니다. Oracle 의 <code>SERIALIZABLE</code> 은 이름과 달리 스냅샷 격리라 쓰기 스큐를 막지 못합니다(출처 기반, 돌려 보지 않음).</p>
+
+    <table>
+      <thead><tr><th>데이터베이스</th><th>SERIALIZABLE 이 읽기에 남기는 것</th><th>당직 예의 결과</th></tr></thead>
+      <tbody>
+        <tr><td>PostgreSQL</td><td>기다리게 하지 않는 표시(SSI). 끊을 조건이 갖춰진 문장이나 커밋에서 실패</td><td>한쪽이 <code>40001</code> (재현)</td></tr>
+        <tr><td>MySQL InnoDB</td><td>공유 잠금. 서로 기다리다 데드락</td><td>한쪽이 <code>1213</code> (재현)</td></tr>
+        <tr><td>Oracle</td><td>없음(스냅샷 격리)</td><td>둘 다 커밋 (출처 기반)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">읽은 것까지 검사하기</p>
+        <ul><li>규칙을 몰라도, 잠금을 빠뜨려도 데이터베이스가 잡는다</li><li>팬텀형과 집계 규칙까지 막는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">실패하지 않는 트랜잭션</p>
+        <ul><li>PostgreSQL 은 표시를 비교해 끊고, MySQL 은 잠금으로 데드락을 만든다. 어느 쪽이든 재시도가 필요하다</li><li>표시가 거칠면 관계없는 트랜잭션도 실패한다</li><li>읽은 범위를 기록하는 비용이 들고, 오래 열린 트랜잭션일수록 커진다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 직렬화 가능성, 읽기→쓰기 순서 제약, SSI 와 술어 잠금, 직렬화 실패와 재시도. 기다리지 않고 진행하다 충돌이 드러나면 실패시키는 PostgreSQL 쪽이 05장에서 말한 낙관적 방식입니다.</p>
+  </section>
+
+  <!-- ============ 09 ============ -->
+  <section id="django">
+    <h2 class="sec"><span class="num">09</span>실무 — Django 에서</h2>
+    <p class="kicker">무엇부터 고르나, 어디서 실수하나</p>
+    <p>Django 는 PostgreSQL 에서도 MySQL 에서도 기본으로 <code>READ COMMITTED</code> 를 씁니다. MySQL 서버의 기본값(<code>REPEATABLE READ</code>)과 다르니, 05장의 InnoDB 갭 잠금은 Django 기본 설정에서는 동작하지 않습니다. 아무것도 하지 않으면 02장의 코드는 그대로 0명을 만듭니다. 고르는 순서는 비용이 적은 것부터입니다.</p>
+
+    <ol class="ladder">
+      <li><strong>제약으로 적을 수 있나 → 제약부터</strong>중복 금지, 한 번만, 겹침 금지 같은 규칙은 <code>UniqueConstraint</code> 나 <code>ExclusionConstraint</code> 로 적습니다. 위반한 쪽은 <code>IntegrityError</code> 를 받으니 사용자 메시지로 바꿔 돌려줍니다. 잡고 나서 같은 트랜잭션을 계속 쓰려면 <code>create()</code> 를 안쪽 <code>atomic()</code> 으로 감쌉니다. 그래야 실패가 그 세이브포인트까지만 되돌려지고, 감싸지 않으면 PostgreSQL 에서는 바깥 트랜잭션의 다음 쿼리가 모두 에러가 납니다.</li>
+      <li><strong>판단 근거 행이 늘 있고 정해져 있나 → 그 행을 잠근다</strong>두 계좌처럼 읽을 행이 비지 않고 정해져 있으면 그 행들을 <code>select_for_update().order_by("id")</code> 로 잠급니다. 순서를 고정해야 두 요청이 엇갈려 잠그는 데드락이 줄어듭니다. 결과가 빌 수 있으면 05장의 구멍에 걸립니다.</li>
+      <li><strong>규칙의 주인 행이 있나 → 그 행부터 잠근다</strong>집계 규칙이면 주인 행을 <code>select_for_update()</code> 로 먼저 잠급니다. 기본값 <code>READ COMMITTED</code> 에서 동작합니다.</li>
+      <li><strong>모두 어렵거나 규칙이 여러 개 얽혔다 → SERIALIZABLE + 재시도</strong>그 규칙을 읽거나 쓰는 경로를 빠짐없이 이 수준으로 올립니다(08장 대가 ②).</li>
+    </ol>
+
+    <h3>1. 제약으로 적기</h3>
+<pre><code><span class="c-kw">from</span> django.contrib.postgres.constraints <span class="c-kw">import</span> ExclusionConstraint
+<span class="c-kw">from</span> django.contrib.postgres.fields <span class="c-kw">import</span> DateTimeRangeField, RangeOperators
+
+<span class="c-kw">class</span> <span class="c-fn">Booking</span>(models.Model):
+    room = models.ForeignKey(Room, on_delete=models.CASCADE)
+    during = DateTimeRangeField()
+
+    <span class="c-kw">class</span> <span class="c-fn">Meta</span>:
+        constraints = [
+            ExclusionConstraint(
+                name=<span class="c-str">"booking_no_overlap"</span>,
+                expressions=[(<span class="c-str">"room"</span>, RangeOperators.EQUAL), (<span class="c-str">"during"</span>, RangeOperators.OVERLAPS)],
+            ),
+        ]
+<span class="c-com"># 마이그레이션에 BtreeGistExtension() 이 먼저 있어야 한다</span></code></pre>
+    <div class="box tip">
+      <span class="tag">✅ get_or_create 도 같은 모양이다</span>
+      <p><code>get_or_create()</code> 와 <code>exists()</code> 뒤의 <code>create()</code> 는 "조회해서 없으면 만든다"라 04장의 팬텀형 모양입니다. Django 문서도 조회 조건 필드에 데이터베이스 수준의 유일성이 없으면 동시 호출이 같은 행을 여러 개 만들 수 있다고 경고합니다.</p>
+    </div>
+
+    <h3>2. 주인 행부터 잠그기</h3>
+    <p class="code-label">❌ 잠근 것 같지만 아무것도 잠그지 않는다</p>
+<pre><code>n = Doctor.objects.select_for_update().filter(shift_id=shift_id, on_call=<span class="c-kw">True</span>).count()
+<span class="c-com"># 실제로 나간 SQL (Django 5.2, 캡처):</span>
+<span class="c-com"># SELECT COUNT(*) AS "__count" FROM "doctors" WHERE (... "shift_id" = 1)</span>
+<span class="c-com"># FOR UPDATE 가 빠졌다. 에러도 경고도 없다</span></code></pre>
+    <p>05장에서 본 대로 PostgreSQL 은 집계에 <code>FOR UPDATE</code> 를 붙이면 에러를 내는데, Django 의 <code>count()</code> 는 <code>FOR UPDATE</code> 를 빼고 조용히 실행합니다. <code>len(list(qs.select_for_update()))</code> 처럼 행을 받아 오면 잠기지만, 05장의 구멍은 그대로 남습니다.</p>
+    <p class="code-label">✅ 주인 행을 잠근 뒤 일반 조회로 센다</p>
+<pre><code><span class="c-kw">def</span> <span class="c-fn">leave_on_call</span>(doctor_id, shift_id):
+    <span class="c-kw">with</span> transaction.atomic():
+        Shift.objects.select_for_update().get(id=shift_id)     <span class="c-com"># 당직을 바꾸는 코드는 전부 이 행부터 잠근다</span>
+        n = Doctor.objects.filter(shift_id=shift_id, on_call=<span class="c-kw">True</span>).count()
+        <span class="c-kw">if</span> n &lt; <span class="c-num">2</span>:
+            <span class="c-kw">raise</span> CannotLeave(<span class="c-str">"당직이 한 명만 남습니다"</span>)
+        Doctor.objects.filter(id=doctor_id).update(on_call=<span class="c-kw">False</span>)</code></pre>
+    <p>격리 수준을 <code>REPEATABLE READ</code> 로 바꾼 PostgreSQL 프로젝트라면 07장의 함정 때문에 이것만으로는 부족합니다. 당직을 바꾸는 코드가 주인 행을 잠그는 대신 <code>Shift.objects.filter(id=shift_id).update(version=F("version") + 1)</code> 로 고치게 하고, <code>40001</code> 을 받으면 트랜잭션 전체를 다시 돌립니다. 재시도 모양은 아래 함수에서 <code>SET TRANSACTION</code> 줄만 뺀 것입니다.</p>
+
+    <h3>3. SERIALIZABLE 로 올리고 재시도하기</h3>
+    <p>프로젝트 전체를 올리려면 settings 의 <code>DATABASES["default"]["OPTIONS"]</code> 에 <code>isolation_level</code> 을 넣습니다. 그러면 그 연결의 모든 트랜잭션이 그 수준이 됩니다. 아래는 필요한 트랜잭션만 올리는 방법입니다.</p>
+    <p class="code-label">PostgreSQL(psycopg) 기준 — MySQL 은 에러 코드를 꺼내는 방법이 달라 그대로 쓰지 못한다</p>
+<pre><code><span class="c-kw">from</span> django.db <span class="c-kw">import</span> OperationalError, connection, transaction
+
+RETRYABLE = {<span class="c-str">"40001"</span>, <span class="c-str">"40P01"</span>}   <span class="c-com"># 직렬화 실패, 데드락</span>
+
+<span class="c-kw">def</span> <span class="c-fn">run_serializable</span>(fn, attempts=<span class="c-num">3</span>):
+    <span class="c-kw">for</span> i <span class="c-kw">in</span> range(attempts):
+        <span class="c-kw">try</span>:
+            <span class="c-kw">with</span> transaction.atomic(durable=<span class="c-kw">True</span>):     <span class="c-com"># 다른 atomic 안에서 부르면 RuntimeError</span>
+                <span class="c-kw">with</span> connection.cursor() <span class="c-kw">as</span> cur:
+                    cur.execute(<span class="c-str">"SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"</span>)  <span class="c-com"># 트랜잭션의 첫 쿼리여야 한다</span>
+                <span class="c-kw">return</span> fn()
+        <span class="c-kw">except</span> OperationalError <span class="c-kw">as</span> e:
+            cause = e.__cause__
+            code = getattr(cause, <span class="c-str">"sqlstate"</span>, <span class="c-kw">None</span>) <span class="c-kw">or</span> getattr(cause, <span class="c-str">"pgcode"</span>, <span class="c-kw">None</span>)  <span class="c-com"># psycopg 3 / psycopg2</span>
+            <span class="c-kw">if</span> code <span class="c-kw">not in</span> RETRYABLE <span class="c-kw">or</span> i == attempts - <span class="c-num">1</span>:
+                <span class="c-kw">raise</span>
+
+run_serializable(<span class="c-kw">lambda</span>: leave_on_call(doctor_id, shift_id))   <span class="c-com"># 02장의 함수를 그대로</span></code></pre>
+    <p>Django 는 드라이버의 예외를 <code>OperationalError</code> 로 감싸고 원래 예외를 <code>__cause__</code> 에 둡니다. 두 요청을 동시에 돌리면 한쪽이 psycopg 의 <code>SerializationFailure</code>(<code>40001</code>)를 받고, 재시도에서 1명을 보고 거절합니다(재현).</p>
+
+    <div class="box warn">
+      <span class="tag">⚠️ 재시도 함수를 쓸 때 지킬 것</span>
+      <p><code>run_serializable</code> 이 다른 트랜잭션 안에서 불리면 SET 이 첫 쿼리가 아니게 되어 <code>must be called before any query</code> 에러가 나고(재현), <code>40001</code> 은 바깥 트랜잭션 전체를 망가뜨려 안쪽만 다시 돌려도 소용이 없습니다. 요청 전체를 <code>atomic()</code> 으로 감싸는 <code>ATOMIC_REQUESTS</code> 설정이 대표적이고, <code>durable=True</code> 가 이런 호출을 바로 막습니다. <code>fn</code> 안의 <code>atomic()</code> 은 세이브포인트라 괜찮습니다. <code>fn</code> 은 여러 번 실행될 수 있으니 메일 발송·외부 API 호출은 <code>transaction.on_commit()</code> 으로 커밋 뒤에 합니다.</p>
+    </div>
+
+    <div class="box tip">
+      <span class="tag">✅ 코드 리뷰에서 찾을 모양</span>
+      <p>같은 트랜잭션 안에서 <code>count()</code> · <code>exists()</code> · <code>aggregate()</code> 로 확인하고, 그 결과에 따라 <strong>다른 행</strong>을 <code>update()</code> · <code>create()</code> 하는 코드를 찾습니다. 규칙이 그 확인 결과에 걸려 있다면, 위 방법 중 무엇으로 막고 있는지 물어봅니다.</p>
+    </div>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section id="cheatsheet">
+    <h2 class="sec"><span class="num">10</span>한 장 요약 치트시트</h2>
+    <div class="tldr">
+      <span class="tag">격리됐고 충돌하지 않았는데 왜 깨지나</span>
+      <p><strong>흔히 쓰는 격리 수준은 같은 행의 쓰기끼리만 충돌로 세는데, 규칙은 여러 행에 걸쳐 있기 때문입니다.</strong> 스냅샷 격리에서 읽기는 잠금도 흔적도 남기지 않습니다. 그래서 데이터베이스는 누가 무엇을 근거로 판단했는지 모르고, 고친 행이 겹치는지만 검사합니다. <code>READ COMMITTED</code> 는 고친 행이 겹쳐도 기다렸다가 최신 행 위에 이어서 쓸 뿐 에러를 내지 않습니다. 두 트랜잭션이 같은 데이터를 보고 규칙을 확인한 뒤 서로 다른 행을 고치면 둘 다 커밋됩니다. 하지만 각자의 판단 근거는 상대의 쓰기로 이미 낡았고, 합쳐진 결과는 어떤 순서로 하나씩 돌려도 나오지 않는 상태가 됩니다.</p>
+    </div>
+    <div class="tldr">
+      <span class="tag">어떻게 막나</span>
+      <p><strong>보이지 않던 충돌을 보이게 만들거나, 읽기에도 흔적을 남깁니다.</strong> 두 행의 비교로 적히는 규칙은 제약조건으로 적습니다. 집계 규칙은 주인 행 하나를 정해 먼저 잠급니다. 그것도 어렵다면 <code>SERIALIZABLE</code> 로 올리고 재시도합니다. 판단 근거 행에 거는 <code>FOR UPDATE</code> 는 결과가 비지 않을 때만 믿을 수 있습니다.</p>
+    </div>
+
+    <h3>흐름</h3>
+    <table>
+      <thead><tr><th>선택</th><th>우선한 것 / 버린 것</th><th>생긴 개념</th></tr></thead>
+      <tbody>
+        <tr><td>① 스냅샷으로 읽고 같은 행만 검사</td><td>흔적 없는 가벼운 읽기 / 판단 근거의 검사</td><td>스냅샷 격리, 쓰기 스큐</td></tr>
+        <tr><td>② 판단 근거 행을 잠금</td><td>필요한 곳만 줄 세움 / 잠글 대상이 늘 정해져 있다는 보장</td><td>읽기 승격, 비관적 잠금, 갭 잠금</td></tr>
+        <tr><td>③ 제약조건으로 적기</td><td>어느 경로든 지켜짐 / 집계 규칙은 적을 수 없음</td><td>선언적 제약</td></tr>
+        <tr><td>④ 부딪힐 주인 행 만들기</td><td>잠글 대상 고정 / 사람이 지키는 규약에 기대지 않기</td><td>충돌 구체화</td></tr>
+        <tr><td>⑤ 읽기에도 흔적(SERIALIZABLE)</td><td>읽은 것까지 검사 / 실패하지 않는 트랜잭션</td><td>SSI, 술어 잠금, 재시도</td></tr>
+      </tbody>
+    </table>
+
+    <h3>기억할 것</h3>
+    <table>
+      <thead><tr><th>기억할 것</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>Django 기본값</td><td>PostgreSQL · MySQL 모두 <code>READ COMMITTED</code>. 아무것도 안 하면 막히지 않는다</td></tr>
+        <tr><td>Django <code>count()</code></td><td><code>select_for_update().count()</code> 는 <code>FOR UPDATE</code> 를 조용히 뺀다</td></tr>
+        <tr><td>SERIALIZABLE</td><td>PostgreSQL 은 <code>40001</code>, MySQL 은 데드락 <code>1213</code>, Oracle 은 막지 못함(출처 기반). 규칙을 건드리는 모든 경로가 이 수준이어야 한다</td></tr>
+        <tr><td>재시도</td><td>판단 로직까지 트랜잭션 전체를 다시. <code>atomic(durable=True)</code> 로 가장 바깥에서, 부수 효과는 <code>on_commit()</code> 으로</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="wrap">
+  <h3>더 읽어보기 (출처)</h3>
+  <ul>
+    <li>Berenson 외 (1995) — <a href="https://arxiv.org/abs/cs/0701157">A Critique of ANSI SQL Isolation Levels</a> (쓰기 스큐의 정의, 스냅샷 격리가 쓰기 스큐를 허용한다는 지적)</li>
+    <li>Cahill, Röhm, Fekete (2008) — <a href="https://doi.org/10.1145/1376616.1376690">Serializable Isolation for Snapshot Databases</a> (SSI 의 제안)</li>
+    <li>Ports, Grittner (2012) — <a href="https://www.drkp.net/papers/ssi-vldb12.pdf">Serializable Snapshot Isolation in PostgreSQL</a> (위험한 구조, 사슬 끝이 먼저 커밋할 때만 끊는 조건, 오탐, PostgreSQL 구현)</li>
+    <li>PostgreSQL 문서 — <a href="https://www.postgresql.org/docs/current/transaction-iso.html">13.2 Transaction Isolation</a> (기본 READ COMMITTED, REPEATABLE READ 가 스냅샷 격리라는 것과 스냅샷 시점, READ COMMITTED 의 WHERE 재평가, 술어 잠금이 실제 접근한 데이터에 붙고 기다리게 하지 않는다는 것, 순차 스캔은 테이블 단위 표시, SERIALIZABLE 트랜잭션끼리의 보장)</li>
+    <li>PostgreSQL 문서 — <a href="https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html">Serialization Failure Handling</a> (<code>40001</code>, 트랜잭션 전체 재시도, 데드락 <code>40P01</code> 도 재시도 권고)</li>
+    <li>PostgreSQL 문서 — <a href="https://www.postgresql.org/docs/current/index-unique-checks.html">Index Uniqueness Checks</a> (커밋 전 행과 부딪히면 그 트랜잭션의 결과를 기다린다는 것)</li>
+    <li>MySQL 8.4 문서 — <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html">Transaction Isolation Levels</a> (InnoDB 기본 REPEATABLE READ, SERIALIZABLE 에서 일반 SELECT 를 FOR SHARE 로 바꾸는 조건, READ COMMITTED 에서 갭 잠금을 쓰지 않음) · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html">Consistent Nonlocking Reads</a> (스냅샷이 첫 일관된 읽기에서 잡힌다는 것) · <a href="https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html">Server Error Reference</a> (<code>1213</code> 의 SQLSTATE <code>40001</code>)</li>
+    <li>Wikipedia — <a href="https://en.wikipedia.org/wiki/Snapshot_isolation">Snapshot isolation</a> (Oracle 이 스냅샷 격리를 serializable 로 부른다는 것, 충돌 구체화와 promotion)</li>
+    <li>Franck Pachot, dbi services — <a href="https://www.dbi-services.com/blog/oracle-serializable-is-not-serializable/">Oracle serializable is not serializable</a> (Oracle SERIALIZABLE 에서 다른 행 쓰기가 둘 다 커밋되는 예)</li>
+    <li>Django 5.2 문서 — <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/">Database transactions</a> (안쪽 atomic 은 세이브포인트, durable, ATOMIC_REQUESTS, on_commit) · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#get-or-create">get_or_create()</a> (유일성 제약이 없으면 중복 행이 생길 수 있다는 경고) · <a href="https://docs.djangoproject.com/en/5.2/ref/contrib/postgres/constraints/">ExclusionConstraint</a> (btree_gist, BtreeGistExtension, IntegrityError) · <a href="https://docs.djangoproject.com/en/5.2/ref/databases/#mysql-isolation-level">Databases</a> (MySQL 에서도 기본 READ COMMITTED, OPTIONS 의 isolation_level)</li>
+    <li>로컬 재현 — PostgreSQL 14.20 · MySQL 8.4.13 · Django 5.2 + psycopg 3, 두 세션을 스크립트로 번갈아 실행 (본문의 "실측"과 "재현" 표시 전부)</li>
+  </ul>
+  <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+</footer>
+
+<!-- TOC 현재 위치 하이라이트 -->
+<script>
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      const a = map.get(e.target.id);
+      if (a && e.isIntersecting) {
+        links.forEach(l => { l.style.color = ''; l.style.fontWeight = ''; });
+        a.style.color = 'var(--accent)';
+        a.style.fontWeight = '700';
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>

@@ -8,6 +8,7 @@
 
 | # | 키워드 | 날짜 |
 |---|---|---|
+| 16 | [쓰기 스큐 — 아무도 부딪히지 않았는데 규칙이 깨지는 이유](write-skew-guide.html) | 2026-11-25 |
 | 15 | [MVCC — 읽는 쪽과 쓰는 쪽이 서로 기다리지 않는 법](mvcc-guide.html) | 2026-11-13 |
 | 14 | [SSTable — 데이터베이스는 수정할 때 덮어쓸까](sstable-guide.html) | 2026-11-02 |
 | 13 | [Bloom Filter — "없다"만 확실한 자료구조가 쓸모 있는 이유](bloom-filter-guide.html) | 2026-10-20 |
