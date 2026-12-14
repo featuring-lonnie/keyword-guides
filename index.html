@@ -201,7 +201,7 @@
     <h1>주니어 개발자를 위한<br>안내서 모음</h1>
     <p class="lede">매주 하나의 키워드를 골라, 왜 그것이 존재하게 됐는지부터 우리 스택 어디에 숨어 있는지까지 한 편으로 끝내는 문서들. 각 편은 독립적이라 아무 순서로 읽어도 됩니다.</p>
     <div class="meta-row">
-      <span class="pill">📚 16편</span>
+      <span class="pill">📚 17편</span>
       <span class="pill">☕ 편당 15~50분</span>
       <span class="pill">🐍 Python·Django 스택으로 연결</span>
     </div>
@@ -213,6 +213,21 @@
   <p class="kicker">최신순</p>
 
   <div class="cards">
+
+    <a class="card" href="page-guide.html">
+      <div class="top">
+        <span class="no">17</span>
+        <h3>페이지 — OS도 DB도 데이터를 덩어리로 다루는 이유</h3>
+        <span class="date">2026-12-01</span>
+      </div>
+      <p class="desc">행 1만 개 테이블에서 행 하나를 읽어도 PostgreSQL 은 8KB 페이지 세 장을 거친다. 메모리를 아무 빈 칸에나 나눠 주려고 같은 크기 칸으로 자른 선택이 가상 메모리 · 페이지 폴트 · TLB 로, 다시 페이지 캐시로 이어진 흐름을 따라간다. OS 가 이미 페이지를 캐시하는데 DB 가 버퍼 풀을 따로 두는 이유, 크기가 어긋나 생기는 찢어진 페이지, Django 에서 기본 키 모양이 인덱스 페이지에 남기는 흔적까지.</p>
+      <p class="quote">💬 운영체제나 데이터베이스에서 데이터를 다루는 단위</p>
+      <div class="tags">
+        <span class="tag">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+        <span class="tag">🔬 리눅스 · macOS · PostgreSQL 17 · MySQL 8.4 에서 직접 재 봄</span>
+        <span class="tag">🔑 uuid4 는 삽입이 인덱스 전체에 흩어진다</span>
+      </div>
+    </a>
 
     <a class="card" href="write-skew-guide.html">
       <div class="top">

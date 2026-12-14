@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>페이지(Page) — OS도 DB도 데이터를 덩어리로 다루는 이유</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-soft: #161b22;
+    --bg-card: #1a2029;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --text-dim: #9aa7b4;
+    --text-faint: #6b7683;
+    --accent: #58a6ff;
+    --accent-2: #7ee787;
+    --cmd: #ff9e64;
+    --qry: #79c0ff;
+    --warn: #f0b429;
+    --danger: #f47067;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    --maxw: 860px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --bg-card: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --text-dim: #57606a;
+      --text-faint: #8c959f;
+      --accent: #0969da;
+      --accent-2: #1a7f37;
+      --cmd: #bc4c00;
+      --qry: #0550ae;
+      --warn: #9a6700;
+      --danger: #cf222e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 22px; }
+
+  header.hero {
+    padding: 72px 0 48px;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(1200px 400px at 50% -50%, rgba(88,166,255,0.10), transparent);
+  }
+  .eyebrow {
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 18px;
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  .lede { font-size: 19px; color: var(--text-dim); max-width: 680px; margin: 0; }
+  .quote-hero {
+    margin: 22px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent);
+    background: var(--bg-soft); border-radius: 0 8px 8px 0; font-size: 16px; color: var(--text-dim);
+  }
+  .quote-hero strong { color: var(--text); }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .pill {
+    font-size: 13px; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  nav.toc {
+    margin: 34px 0; padding: 22px 24px; background: var(--bg-soft);
+    border: 1px solid var(--border); border-radius: 14px;
+  }
+  nav.toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin: 0 0 14px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+  nav.toc li { margin: 5px 0; break-inside: avoid; }
+  nav.toc a { color: var(--text); text-decoration: none; font-size: 15px; }
+  nav.toc a:hover { color: var(--accent); }
+
+  main { padding: 10px 0 80px; }
+  section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  h2.sec {
+    font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 6px; scroll-margin-top: 20px;
+  }
+  h2.sec .num {
+    display: inline-block; font-family: var(--mono); font-size: 15px; color: var(--accent);
+    background: rgba(88,166,255,0.12); border-radius: 8px; padding: 2px 10px; margin-right: 12px;
+    vertical-align: middle; font-weight: 600;
+  }
+  h3 { font-size: 20px; font-weight: 700; margin: 30px 0 10px; letter-spacing: -0.01em; }
+  h4 { font-size: 16px; font-weight: 700; margin: 22px 0 8px; color: var(--text); }
+  p { margin: 12px 0; }
+  strong { color: var(--text); font-weight: 700; }
+  a { color: var(--accent); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 7px 0; }
+
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    padding: 1.5px 6px; border-radius: 6px; color: var(--accent-2);
+  }
+  pre {
+    background: #0b0e13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; overflow-x: auto; margin: 16px 0; position: relative;
+    font-size: 14px; line-height: 1.6;
+  }
+  @media (prefers-color-scheme: light) { pre { background: #f6f8fa; } }
+  pre code { background: none; border: none; padding: 0; color: var(--text); font-size: 14px; }
+  .c-kw { color: #ff7b72; } .c-fn { color: #d2a8ff; } .c-str { color: #a5d6ff; }
+  .c-com { color: var(--text-faint); font-style: italic; } .c-num { color: #79c0ff; }
+  .c-ok { color: var(--accent-2); } .c-bad { color: var(--danger); }
+  @media (prefers-color-scheme: light) {
+    .c-kw { color: #cf222e; } .c-fn { color: #8250df; } .c-str { color: #0a3069; } .c-num { color: #0550ae; }
+  }
+  .code-label {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-faint); margin: 18px 0 -8px;
+  }
+
+  .box {
+    margin: 20px 0; padding: 16px 20px; border-radius: 12px;
+    border: 1px solid var(--border); border-left-width: 4px; background: var(--bg-card);
+  }
+  .box .tag { font-weight: 700; font-size: 14px; display: block; margin-bottom: 4px; }
+  .box p:first-of-type { margin-top: 4px; }
+  .box p:last-child { margin-bottom: 0; }
+  .box.tip { border-left-color: var(--accent-2); }
+  .box.tip .tag { color: var(--accent-2); }
+  .box.warn { border-left-color: var(--warn); }
+  .box.warn .tag { color: var(--warn); }
+  .box.danger { border-left-color: var(--danger); }
+  .box.danger .tag { color: var(--danger); }
+  .box.note { border-left-color: var(--accent); }
+  .box.note .tag { color: var(--accent); }
+  .box.analogy { border-left-color: #d2a8ff; }
+  .box.analogy .tag { color: #d2a8ff; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+  .split .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; background: var(--bg-card); }
+  .split .card.cmd { border-top: 3px solid var(--cmd); }
+  .split .card.qry { border-top: 3px solid var(--qry); }
+  .split .card h4 { margin-top: 0; font-size: 18px; }
+  .split .card.cmd h4 { color: var(--cmd); }
+  .split .card.qry h4 { color: var(--qry); }
+  .split .card ul { padding-left: 18px; margin: 8px 0 0; font-size: 15px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+
+  .diagram {
+    font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; overflow-x: auto; color: var(--text-dim); margin: 18px 0;
+  }
+  .kicker { color: var(--text-dim); font-size: 15px; margin: 2px 0 18px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: 1fr; } }
+  .stat {
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--bg-card);
+  }
+  .stat .big { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .stat .lbl { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  .ladder { counter-reset: step; margin: 20px 0; padding: 0; list-style: none; }
+  .ladder li {
+    position: relative; padding: 14px 18px 14px 60px; margin: 12px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .ladder li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 16px; top: 14px; width: 30px; height: 30px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .ladder li strong { display: block; margin-bottom: 3px; }
+
+  .timeline { margin: 20px 0; padding: 0; list-style: none; }
+  .timeline li {
+    position: relative; padding: 12px 18px 12px 110px; margin: 10px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .timeline li .yr {
+    position: absolute; left: 16px; top: 14px;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent);
+  }
+  .timeline li strong { display: block; margin-bottom: 2px; }
+  .timeline li span.desc { font-size: 15px; color: var(--text-dim); }
+  @media (max-width: 640px) {
+    .timeline li { padding-left: 18px; padding-top: 38px; }
+  }
+
+  footer { padding: 40px 0 60px; color: var(--text-faint); font-size: 14px; }
+  footer h3 { color: var(--text-dim); font-size: 15px; }
+  footer a { color: var(--text-dim); }
+  footer ul { padding-left: 20px; }
+
+  .tldr {
+    background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(126,231,135,0.06));
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin: 24px 0;
+  }
+  .tldr .tag { color: var(--accent); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p { margin: 8px 0 0; font-size: 16px; }
+
+  /* ===== 모바일 대응 (mobile) ===== */
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    header.hero { padding: 48px 0 34px; }
+    h1 { font-size: clamp(25px, 7.2vw, 34px); }
+    .lede { font-size: 17px; }
+    .quote-hero { font-size: 15px; padding: 11px 15px; }
+    .pill { font-size: 12px; padding: 5px 11px; }
+    main { padding: 6px 0 56px; }
+    section { padding: 26px 0; }
+    h2.sec { font-size: clamp(21px, 5.6vw, 26px); }
+    h2.sec .num { font-size: 13px; padding: 2px 8px; margin-right: 9px; }
+    h3 { font-size: 18px; }
+
+    /* 긴 식별자(innodb_flush_log_at_trx_commit 등)가 표·문단을 밀어내지 않도록 */
+    /* 긴 토큰은 code 안에만 있으므로 줄바꿈 허용은 code로 한정한다.
+       셀 전체에 걸면 'PostgreSQL'이 글자 단위로 쪼개진다. */
+    code { overflow-wrap: anywhere; }
+    th, td { padding: 9px 10px; font-size: 14px; }
+    th { font-size: 12px; }
+    td code, th code { font-size: 0.82em; }
+
+    pre { padding: 14px 15px; }
+    pre, pre code { font-size: 13px; }
+    .diagram { font-size: 11px; padding: 15px; line-height: 1.45; }
+    .box { padding: 14px 16px; }
+    .tldr { padding: 17px 18px; }
+    .tldr p { font-size: 15px; }
+    .stat .big { font-size: 23px; }
+    .ladder li { padding: 13px 15px 13px 52px; }
+    .ladder li::before { left: 13px; top: 13px; width: 27px; height: 27px; font-size: 14px; }
+    nav.toc { padding: 18px 18px; margin: 26px 0; }
+    footer { padding: 30px 0 48px; }
+
+    /* index.html 카드 */
+    a.card { padding: 17px 18px; }
+    a.card h3 { font-size: 19px; }
+    a.card .date { margin-left: 0; width: 100%; order: 3; }
+    a.card .desc, a.card .quote { font-size: 14px; }
+  }
+
+  /* ===== 목록 back-link ===== */
+  .backlink {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 500; text-decoration: none;
+    color: var(--text-dim); margin-bottom: 20px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft);
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .backlink:hover { color: var(--accent); border-color: var(--accent); }
+  footer .backlink { margin: 26px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+    <div class="eyebrow">금주의 키워드 · 주니어 개발자용</div>
+    <h1>페이지(Page)<br>OS도 DB도 데이터를 덩어리로 다루는 이유</h1>
+    <p class="lede"><code>User.objects.get(id=4242)</code> 로 행 하나를 읽었는데, PostgreSQL 은 8KB짜리 덩어리 세 장을 거쳤다고 보고합니다. 같은 Python 코드를 돌려도 리눅스는 메모리를 4KB 덩어리로, 맥은 16KB 덩어리로 다룹니다. 필요한 건 몇십 바이트인데 왜 늘 덩어리째 움직이고, OS 와 DB 는 왜 덩어리 크기가 서로 다를까요?</p>
+    <p class="quote-hero">💬 <strong>"운영체제나 데이터베이스에서 데이터를 다루는 단위"</strong></p>
+    <div class="meta-row">
+      <span class="pill">☕ 읽는 데 ~48분</span>
+      <span class="pill">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+      <span class="pill">🔬 리눅스 · macOS · PostgreSQL 17 · MySQL 8.4 에서 직접 재 봄</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TOC ============ -->
+<div class="wrap">
+  <nav class="toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#intro">행 하나를 읽었는데 세 장을 거쳤다</a></li>
+      <li><a href="#concept">페이지란 무엇인가</a></li>
+      <li><a href="#choice1">선택 ① 메모리를 같은 크기 칸으로 자른다</a></li>
+      <li><a href="#choice2">선택 ② 프로그램마다 장부를 따로 준다</a></li>
+      <li><a href="#choice3">선택 ③ 칸의 크기를 정한다</a></li>
+      <li><a href="#choice4">선택 ④ 파일도 페이지로 캐시한다</a></li>
+      <li><a href="#choice5">선택 ⑤ DB 는 자기 페이지를 따로 갖는다</a></li>
+      <li><a href="#choice6">선택 ⑥ 크기가 어긋난 채로 쓴다</a></li>
+      <li><a href="#django">실무 — Django 와 PostgreSQL 에서</a></li>
+      <li><a href="#cheatsheet">한 장 요약 치트시트</a></li>
+    </ol>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- 00 -->
+  <section id="intro">
+    <h2 class="sec"><span class="num">00</span>행 하나를 읽었는데 세 장을 거쳤다</h2>
+    <p class="kicker">관통 질문의 전제부터 짚기</p>
+    <p>PostgreSQL 17 에 행 1만 개짜리 테이블을 만들고, 기본 키로 한 행을 읽으면서 실행 계획에 <code>BUFFERS</code> 옵션을 붙였습니다.</p>
+    <p class="code-label">실측 — PostgreSQL 17, 행 1만 개</p>
+<pre><code><span class="c-kw">EXPLAIN</span> (<span class="c-kw">ANALYZE</span>, BUFFERS) <span class="c-kw">SELECT</span> * <span class="c-kw">FROM</span> app_user <span class="c-kw">WHERE</span> id = <span class="c-num">4242</span>;
+
+ Index Scan using app_user_pkey on app_user (actual rows=1 loops=1)
+   Index Cond: (id = 4242)
+   Buffers: shared hit=3          <span class="c-com">← 8KB 페이지 세 장</span></code></pre>
+    <p><code>hit=3</code> 은 이미 메모리에 올라와 있던 <strong>페이지</strong>에 세 번 접근했다는 뜻입니다(06장에서 자세히 봅니다). 인덱스에서 두 장, 테이블에서 한 장을 한 번씩 거쳤습니다. 필요한 행은 50바이트 남짓인데 24KB를 거쳐 왔습니다.</p>
+    <p>이게 낭비처럼 보이지만, 운영체제와 데이터베이스가 모두 이렇게 움직입니다. 키워드 코멘트 말대로 페이지는 <strong>운영체제나 데이터베이스가 데이터를 다루는 단위</strong>입니다. 다만 같은 이름 아래 두 개의 층이 따로 있습니다. <strong>OS 의 페이지</strong>는 메모리를 나눈 칸이고, <strong>DB 의 페이지</strong>는 테이블·인덱스 파일을 나눈 칸입니다. 크기도 다릅니다.</p>
+    <p>짧은 답부터 하면 이렇습니다. 덩어리로 묶는 이유는 층마다 조금 다릅니다. OS 는 메모리를 아무 빈 칸에나 나눠 주려고 같은 크기로 자르고, "이 데이터가 실제로 어디에 있나"를 칸 단위로 적어 장부를 감당할 크기로 줄입니다. DB 는 느린 디스크에서 한 번 가져올 때 곧 쓰일 이웃 데이터까지 실으려고 묶습니다. DB 가 OS 위에서 페이지를 따로 갖는 이유는 OS 가 모르는 DB 사정, 곧 어떤 페이지가 다시 쓰일지와 어떤 순서로 디스크에 내려 써야 하는지가 있기 때문입니다. 그래서 버퍼를 따로 두고, 그 칸의 크기도 인덱스에 맞춰 따로 정합니다.</p>
+
+    <div class="box note">
+      <span class="tag">이 문서가 답하는 것</span>
+      <p>왜 바이트가 아니라 고정 크기 덩어리로 다루나. OS 의 페이지가 프로그램에 무엇을 해 주고, 대신 어떤 비용을 남겼나. DB 는 OS 가 이미 페이지를 다루는데 왜 자기 페이지를 따로, 다른 크기로 갖나. 그 결과가 Django 코드에서 어떻게 보이나. 다 읽으면 <code>EXPLAIN</code> 의 <code>shared hit</code> 숫자를 페이지 접근 횟수로 읽고, 기본 키 선택이 인덱스 페이지에 남기는 차이를 설명할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section id="concept">
+    <h2 class="sec"><span class="num">01</span>페이지란 무엇인가</h2>
+    <p class="kicker">주소를 "몇 번째 칸의 몇 번째 바이트"로 바꾸기</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 페이지 (page)</span>
+      <p><strong>페이지</strong> = 메모리나 파일을 같은 크기로 자른 한 덩어리. 데이터를 옮기고, 보관 위치를 기록하고, 권한을 거는 최소 단위입니다. 4KB 페이지라면 바이트 4,096개가 한 단위로 다뤄집니다(디스크에 쓸 때 이 단위가 깨질 수 있다는 이야기는 07장에서 합니다). API 의 <code>?page=3</code> 같은 페이지네이션과는 관계가 없습니다.</p>
+    </div>
+
+    <p>크기가 고정되면 주소를 두 부분으로 나눌 수 있습니다. 4KB(2<sup>12</sup>바이트) 페이지에서 주소 <code>20,500</code> 은 20,500 ÷ 4,096 의 몫과 나머지로 쪼개져 "5번 페이지의 오프셋 20"이 됩니다(둘 다 0부터 셉니다). 앞부분을 <strong>페이지 번호</strong>, 뒷부분을 <strong>오프셋</strong>이라고 부릅니다. 크기가 2의 거듭제곱이라, 이 나눗셈은 주소의 아래 12비트와 위쪽 비트를 잘라 보는 것으로 끝납니다.</p>
+
+    <div class="diagram">주소 20,500  (4KB 페이지)
+
+  20,500 = 5 × 4,096 + 20
+           ↑           ↑
+       페이지 번호      오프셋
+       (위쪽 비트)      (아래 12비트)
+
+  위치를 적는 장부는 페이지 번호만 기록하면 된다
+  → 바이트 4,096개당 한 줄</div>
+
+    <p>덩어리로 묶으면 두 가지를 얻습니다.</p>
+    <ul>
+      <li><strong>장부가 작아진다.</strong> 데이터가 실제로 어디에 있는지 적어야 하는 상황(바로 다음 02·03장에서 생깁니다)에서, 바이트마다 적으면 장부 한 줄이 데이터 한 바이트보다 커집니다. 페이지 단위로 적으면 4,096바이트당 한 줄입니다.</li>
+      <li><strong>한 번 가져올 때 이웃도 따라온다.</strong> 디스크는 한 번 읽을 때 드는 고정 비용이 커서, 조금씩 여러 번보다 한 번에 덩어리로 읽는 편이 쌉니다. 하드디스크와 SSD 는 애초에 바이트 단위로 읽고 쓰지 못하고 <strong>섹터</strong>(512바이트 또는 4KB) 단위로만 다룹니다. 게다가 프로그램은 방금 쓴 주소 근처를 곧 다시 쓰는 경향이 있습니다. 배열을 차례로 훑거나 같은 테이블의 다음 행을 읽는 경우입니다. 이 경향을 <strong>지역성</strong>(locality)이라고 부르고, 덕분에 함께 가져온 이웃이 쓸모없는 짐이 되지 않는 경우가 많습니다.</li>
+    </ul>
+
+    <p>이 문서에서 볼 크기를 모으면 이렇습니다. 섹터를 뺀 값은 이 문서를 쓰며 직접 확인했습니다.</p>
+    <table>
+      <thead><tr><th>누가</th><th>단위</th><th>확인한 방법</th></tr></thead>
+      <tbody>
+        <tr><td>리눅스 (Docker, arm64)</td><td>4KB</td><td><code>getconf PAGESIZE</code> → 4096 (x86-64 리눅스도 4KB)</td></tr>
+        <tr><td>macOS (Apple Silicon)</td><td>16KB</td><td><code>getconf PAGESIZE</code> → 16384</td></tr>
+        <tr><td>PostgreSQL</td><td>8KB</td><td><code>SHOW block_size</code> → 8192</td></tr>
+        <tr><td>MySQL InnoDB</td><td>16KB</td><td><code>SELECT @@innodb_page_size</code> → 16384</td></tr>
+        <tr><td>디스크 섹터</td><td>512B 또는 4KB</td><td>장치마다 다름 (확인 안 함)</td></tr>
+      </tbody>
+    </table>
+    <p>Python 에서는 <code>mmap.PAGESIZE</code> 로 실행 중인 OS 의 페이지 크기를 볼 수 있습니다.</p>
+  </section>
+
+  <!-- 02 -->
+  <section id="choice1">
+    <h2 class="sec"><span class="num">02</span>선택 ① 메모리를 같은 크기 칸으로 자른다</h2>
+    <p class="kicker">필요한 만큼 딱 맞게 주기 vs 정해진 칸으로 주기</p>
+    <p>여러 프로그램이 한 메모리를 나눠 쓴다고 해 봅시다. 가장 자연스러운 방법은 <strong>필요한 크기만큼 연속된 구역을 잘라 주는 것</strong>입니다. 30KB가 필요하면 30KB를, 7KB가 필요하면 7KB를 줍니다. 낭비가 없어 보이지만, 프로그램들이 끝나고 새로 시작하기를 반복하면 문제가 생깁니다.</p>
+
+    <div class="diagram">가변 크기로 나눠 줄 때 — 시간이 지나면
+
+  [A 30KB][ 빈 7KB ][B 20KB][ 빈 9KB ][C 12KB][ 빈 8KB ]
+
+  빈 곳 합계 24KB 인데, 16KB 를 원하는 D 는 들어갈 자리가 없다
+  → 연속된 빈 곳이 없어서</div>
+
+    <p>빈 공간의 합은 충분한데 연속된 빈 곳이 없어서 못 쓰는 상태를 <strong>외부 단편화</strong>라고 부릅니다. 빈 곳을 모으려면 실행 중인 프로그램의 메모리를 통째로 옮겨야 하고, 그동안 프로그램은 멈춥니다.</p>
+    <p>페이지는 다른 선택을 했습니다. 메모리를 처음부터 <strong>같은 크기 칸</strong>으로 잘라 두고, 칸 단위로만 줍니다. 칸이 모두 같은 크기이니 아무 빈 칸이나 쓸 수 있고, 칸들이 연속일 필요도 없습니다. 0번·1번·2번 페이지가 실제로는 메모리의 70번·12번·41번 칸에 흩어져 있어도 됩니다. 실제 메모리의 칸은 따로 <strong>프레임</strong>이라고 부르고, "몇 번 페이지가 몇 번 프레임에 있나"를 적은 장부를 <strong>페이지 테이블</strong>이라고 부릅니다. 01장에서 말한 장부가 바로 이것입니다.</p>
+
+    <div class="diagram">페이지 번호          페이지 테이블          실제 메모리
+
+  페이지 0  ──────▶  0번 → 프레임 70  ──────▶  70번 칸
+  페이지 1  ──────▶  1번 → 프레임 12  ──────▶  12번 칸
+  페이지 2  ──────▶  2번 → 프레임 41  ──────▶  41번 칸
+
+  페이지 번호는 0 · 1 · 2 로 이어지고,
+  실제 칸은 70 · 12 · 41 로 흩어져 있다</div>
+
+    <p>대가는 두 군데서 치릅니다. 하나는 칸 안쪽입니다. 4,097바이트가 필요한 프로그램은 4KB 칸 두 개를 받고, 두 번째 칸의 4,095바이트는 놀게 됩니다. 칸 안에서 남는 낭비를 <strong>내부 단편화</strong>라고 부릅니다. 외부 단편화는 시간이 갈수록 쌓이지만, 내부 단편화는 칸 하나당 최대 "페이지 크기 − 1바이트"로 상한이 있습니다. 다른 하나는 장부입니다. 메모리를 읽고 쓸 때마다 페이지 테이블을 거쳐 "페이지 → 프레임"으로 바꿔야 합니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">어떤 빈 칸이든 쓸 수 있는 단순함</p>
+        <ul><li>외부 단편화가 없다. 빈 칸 하나면 한 페이지가 들어간다</li><li>메모리를 옮겨 빈 곳을 모을 필요가 없다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">딱 맞는 크기와 장부 없는 직접 접근</p>
+        <ul><li>칸 안쪽의 남는 공간(내부 단편화)</li><li>모든 메모리 접근이 장부를 거친다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 페이지와 프레임, 페이지 테이블, 내부 단편화.</p>
+  </section>
+
+  <!-- 03 -->
+  <section id="choice2">
+    <h2 class="sec"><span class="num">03</span>선택 ② 프로그램마다 장부를 따로 준다</h2>
+    <p class="kicker">가상 메모리 — 어차피 치르는 장부 비용으로 할 수 있는 일</p>
+    <p>선택 ①은 메모리 하나를 칸으로 나눴을 뿐이고, 모든 프로그램이 같은 장부 하나를 봅니다. 그런데 어차피 모든 접근이 장부를 거치게 됐으니, 장부를 <strong>프로그램마다 따로</strong> 줄 수 있습니다. 프로그램마다 0번지부터 시작하는 자기만의 주소 공간을 주고, 그 주소가 실제로 어느 프레임인지는 OS 가 프로그램별 페이지 테이블로 관리합니다. 이것이 <strong>가상 메모리</strong>입니다. 선택 ①이 버린 "장부를 거치는 비용"을 이미 치르고 있으니, 그 장부로 더 많은 일을 하자는 선택입니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 가상 주소와 MMU</span>
+      <p><strong>가상 주소</strong> = 프로그램이 보는 주소. <strong>물리 주소</strong> = 실제 메모리 칩의 위치. 둘 사이 변환은 소프트웨어가 아니라 CPU 안의 <strong>MMU</strong>(Memory Management Unit, 메모리 관리 장치)가 메모리 접근마다 하드웨어로 처리합니다. 평소 변환에는 OS 가 끼지 않고, OS 는 페이지 테이블을 채워 둡니다.</p>
+    </div>
+
+    <p>페이지 단위로 주소를 바꿔 빠른 메모리와 느린 저장소를 하나처럼 보이게 하는 아이디어는 1962년 영국 맨체스터 대학과 Ferranti 가 만든 컴퓨터 Atlas 에서 처음 쓰였습니다. 설계자들은 빠른 주기억장치(코어 메모리)와 느린 보조기억장치(드럼)를 프로그램이 구분할 필요 없는 "하나의 저장소"로 보이게 하려고 페이지를 썼습니다. 변환 장치의 모양은 지금과 달랐지만, 페이징 가상 메모리는 이후 거의 모든 OS 의 기본이 됐습니다.</p>
+
+    <h3>따로 준 장부로 얻은 것</h3>
+    <ul>
+      <li><strong>격리</strong> — 프로그램 A 의 페이지 테이블에는 B 의 프레임이 없습니다. A 는 B 의 메모리를 가리킬 주소조차 갖지 못합니다. 페이지마다 읽기·쓰기·실행 권한 비트도 붙어서, 코드 페이지에 쓰려 하면 하드웨어가 막습니다.</li>
+      <li><strong>쓸 때 붙이기</strong> — 프로그램이 메모리 1GB를 달라고 해도 OS 는 주소 범위만 예약하고, 실제 프레임은 그 페이지를 <strong>처음 만질 때</strong> 붙입니다. 이것을 요구 페이징(demand paging)이라고 부릅니다.</li>
+      <li><strong>메모리보다 큰 공간</strong> — 오래 안 쓴 페이지를 디스크의 <strong>스왑</strong> 영역으로 내보내고 그 프레임을 다른 곳에 쓸 수 있습니다.</li>
+    </ul>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 페이지 폴트 (page fault)</span>
+      <p><strong>페이지 폴트</strong> = 프로그램이 접근한 페이지가 페이지 테이블에 아직 프레임과 연결되어 있지 않아, CPU 가 실행을 멈추고 OS 를 부르는 사건. 이름은 "폴트"지만 대부분 에러가 아니라 정상 동작입니다. 빈 프레임을 바로 붙이면 <strong>minor fault</strong>, 디스크에서 내용을 읽어 와야 하면 <strong>major fault</strong> 입니다. 정말 허용되지 않은 주소라면 그때 프로그램이 죽습니다(segmentation fault).</p>
+    </div>
+
+    <p>"처음 만질 때 붙인다"는 직접 볼 수 있습니다. 64MB를 예약한 뒤 페이지마다 한 바이트씩 써 보고, 그동안 생긴 페이지 폴트(minor fault, <code>ru_minflt</code>) 횟수를 세었습니다. <code>mmap.mmap(-1, 크기)</code> 는 파일 없이 메모리 주소 범위만 예약하는 함수입니다.</p>
+
+    <p class="code-label">fault.py — 맥과 리눅스 컨테이너에서 같은 코드</p>
+<pre><code><span class="c-kw">import</span> mmap, resource
+
+PAGE = mmap.PAGESIZE
+SIZE = <span class="c-num">64</span> * <span class="c-num">1024</span> * <span class="c-num">1024</span>
+buf = mmap.mmap(-<span class="c-num">1</span>, SIZE)          <span class="c-com"># 주소 범위만 예약한다. 실제 프레임은 아직 없다</span>
+
+<span class="c-kw">def</span> <span class="c-fn">faults</span>():
+    <span class="c-kw">return</span> resource.getrusage(resource.RUSAGE_SELF).ru_minflt
+
+before = faults()
+<span class="c-kw">for</span> off <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-num">0</span>, SIZE, PAGE):  <span class="c-com"># 페이지마다 한 바이트씩 처음 쓴다</span>
+    buf[off] = <span class="c-num">1</span>
+<span class="c-fn">print</span>(PAGE, SIZE // PAGE, faults() - before)
+
+before = faults()
+<span class="c-kw">for</span> off <span class="c-kw">in</span> <span class="c-fn">range</span>(<span class="c-num">0</span>, SIZE, PAGE):  <span class="c-com"># 같은 페이지를 다시 쓴다</span>
+    buf[off] = <span class="c-num">2</span>
+<span class="c-fn">print</span>(faults() - before)</code></pre>
+
+    <table>
+      <thead><tr><th>환경</th><th>첫 번째 쓰기</th><th>두 번째 쓰기</th></tr></thead>
+      <tbody>
+        <tr><td>리눅스 (4KB)</td><td>페이지 16,384개 · 폴트 16,384번</td><td>폴트 0번</td></tr>
+        <tr><td>macOS (16KB)</td><td>페이지 4,096개 · 폴트 4,096번</td><td>폴트 0번</td></tr>
+      </tbody>
+    </table>
+    <p>예약만 한 64MB는 실제 메모리를 쓰지 않다가, 페이지를 처음 만질 때마다 폴트가 한 번씩 나며 프레임이 붙었습니다. 두 번째에는 이미 붙어 있으니 폴트가 없습니다. 페이지가 4배 큰 맥은 폴트도 4배 적습니다.</p>
+
+    <h3>따로 준 장부가 남긴 비용</h3>
+    <p>프로그램마다 넓은 주소 공간을 주자, 장부 자체가 커졌습니다. 4단계 페이징을 쓰는 x86-64 CPU 는 64비트 주소 중 48비트를 변환합니다(이것만으로 256TB 입니다). 4KB 페이지라면 페이지 번호가 36비트, 즉 페이지가 약 687억 개입니다. 이를 한 장짜리 표로 만들면 항목 8바이트씩, 프로세스 하나에 512GB 가 필요합니다.</p>
+    <p>그래서 페이지 테이블은 <strong>여러 단계의 나무</strong>로 만들어집니다. x86-64 리눅스는 48비트 주소에 4단계 표를 쓰고, 5단계 페이징을 지원하는 CPU 에서는 57비트 주소에 5단계 표도 씁니다. 4단계라면 페이지 번호 36비트를 9비트씩 네 조각으로 나눠, 각 단계의 표(4KB 한 장, 항목 512개)를 차례로 따라 내려갑니다. 프로그램이 실제로 쓰는 영역의 가지만 만들면 되므로 표가 작아집니다. 대신 주소 하나를 바꾸려면 메모리를 최대 네 번 더 읽어야 합니다.</p>
+    <p>매 접근마다 네 번을 더 읽을 수는 없으니, CPU 는 최근에 바꾼 "페이지 번호 → 프레임" 결과를 <strong>TLB</strong>(Translation Lookaside Buffer, 주소 변환 캐시)라는 작은 캐시에 둡니다. TLB 에 있으면 변환이 거의 공짜이고, 없으면(TLB miss) 나무를 따라 내려갑니다. TLB 는 칸 수가 정해져 있어서, 프로그램이 넓은 메모리를 오가며 쓸수록 miss 가 늘어납니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">프로그램마다 깨끗하고 넓은 주소 공간</p>
+        <ul><li>프로그램끼리 서로의 메모리를 볼 수 없다</li><li>실제로 만진 페이지만 메모리를 차지한다</li><li>메모리보다 큰 주소 공간을 쓸 수 있다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">메모리 접근의 단순함</p>
+        <ul><li>TLB miss 면 표를 최대 네 번 더 읽는다</li><li>처음 만지는 페이지마다 폴트로 OS 에 들어갔다 나온다</li><li>스왑으로 내보낸 페이지를 다시 만지면 디스크를 기다린다(major fault)</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 가상 주소, 다단계 페이지 테이블, TLB, 페이지 폴트, 스왑.</p>
+  </section>
+
+  <!-- 04 -->
+  <section id="choice3">
+    <h2 class="sec"><span class="num">04</span>선택 ③ 칸의 크기를 정한다</h2>
+    <p class="kicker">작으면 낭비가 적고, 크면 장부가 가볍다</p>
+    <p>선택 ①과 ②가 남긴 비용 가운데 내부 단편화와 장부·TLB 부담은 페이지 크기에 걸려 있습니다. 내부 단편화는 페이지가 작을수록 줄고, 장부와 TLB 부담은 페이지가 클수록 줍니다. 둘이 반대 방향이라 정답 크기가 없습니다.</p>
+
+    <table>
+      <thead><tr><th>페이지를 키우면</th><th>무엇이 좋아지나 / 나빠지나</th></tr></thead>
+      <tbody>
+        <tr><td>TLB 한 칸이 덮는 범위</td><td>좋아진다. 4KB 페이지면 한 칸이 4KB 를, 2MB 페이지면 2MB(512배)를 덮는다</td></tr>
+        <tr><td>페이지 폴트 횟수</td><td>처음 만질 때만 좋아진다. 한 번 붙은 뒤에는 차이가 없다</td></tr>
+        <tr><td>내부 단편화</td><td>나빠진다. 1바이트만 써도 칸 전체를 차지한다</td></tr>
+        <tr><td>권한 설정의 세밀함</td><td>나빠진다. 읽기 전용 같은 권한이 더 큰 덩어리 단위로만 걸린다</td></tr>
+      </tbody>
+    </table>
+
+    <p>리눅스는 기본 크기를 4KB 로 두고, 큰 메모리를 쓰는 프로그램에는 <strong>huge page</strong>(x86-64 에서 2MB 또는 1GB)를 따로 줍니다. 커널 문서는 huge page 의 두 이득 중 TLB 쪽이 중요하다고 봅니다. 2MB 마다 폴트가 한 번만 나는 이득은 메모리를 처음 만질 때 한 번뿐이라 "거의 무관하다"고 적습니다. 프로그램이 도는 내내 남는 이득은 TLB 쪽입니다. TLB 한 칸이 훨씬 넓은 영역을 덮어 miss 가 줄고, miss 가 나도 빨리 끝납니다. 2MB 페이지는 오프셋이 21비트라 맨 아래 단계 표가 필요 없어서, 표를 한 단계 덜 내려가기 때문입니다. THP(Transparent Huge Pages)는 이것을 프로그램 수정 없이 커널이 알아서 적용하는 기능입니다.</p>
+    <p>03장 실험의 <code>mmap.mmap(-1, …)</code> 은 여러 프로세스가 함께 쓸 수 있는 공유 매핑이라, 이 커널 설정에서는 THP 가 붙지 않았습니다. THP 를 모든 개인 메모리에 적용하는 설정(<code>always</code>)의 리눅스에서, 프로그램 혼자 쓰는 개인 매핑(<code>MAP_PRIVATE</code>)으로 바꿔 다시 돌렸습니다.</p>
+    <p class="code-label">실측 — 같은 64MB, 리눅스 THP always</p>
+<pre><code>buf = mmap.mmap(-<span class="c-num">1</span>, SIZE, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS)
+
+<span class="c-com"># 공유 매핑:  폴트 16,384번   (4KB 마다 한 번)</span>
+<span class="c-com"># 개인 매핑:  폴트 32번       (2MB 마다 한 번, 64MB ÷ 2MB = 32)</span></code></pre>
+    <p>커널이 개인 매핑에는 2MB 페이지를 붙였습니다. 프로그램이 <code>malloc</code> 으로 받는 메모리도 이런 개인 메모리라 THP 대상이 되지만, 2MB 경계에 맞는 구간에만 붙습니다. 같은 저울에서 x86-64 리눅스는 작은 기본값에 huge page 를 더하는 쪽을, Apple 은 Apple Silicon 맥에서 기본값 자체를 16KB 로 키우는 쪽을 골랐습니다. 도입부에서 본 4KB 와 16KB 의 차이가 여기서 나옵니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">작은 기본 크기(리눅스 4KB)</p>
+        <ul><li>작은 프로그램이 많아도 낭비가 적다</li><li>권한을 세밀하게 건다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">큰 메모리에서의 변환 효율</p>
+        <ul><li>메모리를 많이 쓸수록 TLB 가 감당하지 못해 miss 가 는다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> huge page, THP, "TLB 한 칸이 덮는 범위"라는 관점.</p>
+  </section>
+
+  <!-- 05 -->
+  <section id="choice4">
+    <h2 class="sec"><span class="num">05</span>선택 ④ 파일도 페이지로 캐시한다</h2>
+    <p class="kicker">페이지 캐시 — 느린 디스크를 덜 만지는 법</p>
+    <p>③까지는 주소 변환 비용을 칸 크기로 조절했습니다. 크기로 줄일 수 없는 비용이 하나 남는데, 디스크를 기다리는 시간입니다. 03장에서 스왑으로 내보낸 페이지를 다시 만질 때 겪은 major fault 가 그 예입니다. 디스크에서 읽어 메모리에 올린다는 점에서는 파일을 읽는 일도 같고, 01장에서 본 대로 디스크는 한 번 읽는 고정 비용이 큽니다. 그래서 OS 는 같은 페이지 틀로 파일 조각을 메모리에 붙잡아 둡니다.</p>
+    <p><code>read()</code> 를 부르면 커널은 파일을 페이지 크기로 나눈 조각을 메모리에 올리고, 거기서 프로그램 버퍼로 복사합니다. 읽은 페이지는 바로 버리지 않고 메모리에 남겨 둡니다. 이것이 <strong>페이지 캐시</strong>입니다. 같은 파일을 다시 읽으면 디스크까지 가지 않습니다.</p>
+
+    <div class="diagram">read(fd, buf, 100)          fd = 열린 파일 번호
+
+  디스크 ──(캐시에 없을 때만)──▶ 페이지 캐시 ──복사──▶ 프로그램 버퍼
+    · 읽은 조각은 페이지 단위로 캐시에 남는다
+    · 다음 조각도 미리 읽어 둔다 (readahead)
+
+write(fd, buf, 100)
+
+  프로그램 버퍼 ──복사──▶ 페이지 캐시 ──나중에──▶ 디스크
+    · "나중에" = 커널이 정한 때, 또는 fsync() 를 부를 때</div>
+
+    <p>페이지 단위로 들고 있으면 두 가지를 더 할 수 있습니다.</p>
+    <ul>
+      <li><strong>미리 읽기(readahead)</strong> — 파일을 앞에서부터 읽고 있으면 커널이 다음 페이지들까지 한 번에 읽어 둡니다. 지역성에 기대는 기능입니다. 리눅스는 장치마다 크기를 정하는데, Docker 리눅스에서 확인한 값은 128KB 였습니다(<code>/sys/block/&lt;장치&gt;/queue/read_ahead_kb</code>).</li>
+      <li><strong>쓰기 모으기</strong> — <code>write()</code> 는 데이터를 페이지 캐시에 복사하고 바로 돌아옵니다. 고쳤지만 아직 디스크에 내려가지 않은 페이지를 <strong>dirty page</strong> 라고 부릅니다. 커널은 이것을 모아 두었다가 나중에 한꺼번에 내려 씁니다.</li>
+    </ul>
+
+    <div class="box danger">
+      <span class="tag">⚠️ write() 가 성공해도 디스크에 있는 게 아니다</span>
+      <p><code>write()</code> 가 돌아온 순간 데이터는 메모리에만 있고, 그때 전원이 나가면 사라집니다. 디스크에 내려갔다고 확신하려면 <code>fsync()</code> 를 불러 "이 파일의 dirty page 를 바로 내려 쓰고, 끝나면 알려 달라"고 해야 합니다.</p>
+    </div>
+
+    <p>메모리가 모자라면 커널은 캐시에서 페이지를 골라 내보냅니다. 고르는 규칙은 대체로 "최근에 쓴 페이지는 남기고 오래 안 쓴 페이지부터 내보낸다"입니다. 이 규칙을 <strong>LRU</strong>(Least Recently Used)라고 부릅니다. 페이지들을 최근에 쓴 순서로 줄 세워 두고, 쓸 때마다 맨 앞으로 옮기고, 내보낼 때는 맨 끝에서 고르는 방식입니다. 리눅스는 이를 조금 바꿔, 한 번 읽은 페이지는 바로 앞에 세우지 않고 두 번째로 쓰일 때 앞쪽으로 올립니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">모든 프로그램이 공짜로 얻는 디스크 캐시</p>
+        <ul><li>다시 읽기는 메모리에서 끝난다</li><li>순차 읽기는 미리 읽기로 빨라진다</li><li>작은 쓰기를 모아서 내려 쓴다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">쓰기의 즉시성과 프로그램의 통제권</p>
+        <ul><li>쓰기는 커널이 정한 때 디스크에 내려간다</li><li>어느 페이지를 남기고 언제 내려 쓸지는 커널이 일반 규칙으로 정한다. 프로그램의 사정은 모른다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 페이지 캐시, dirty page, readahead, LRU, <code>fsync</code>.</p>
+  </section>
+
+  <!-- 06 -->
+  <section id="choice5">
+    <h2 class="sec"><span class="num">06</span>선택 ⑤ DB 는 자기 페이지를 따로 갖는다</h2>
+    <p class="kicker">버퍼 풀 — OS 가 모르는 것을 DB 는 안다</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 버퍼 풀 (buffer pool)</span>
+      <p><strong>버퍼 풀</strong> = 데이터베이스가 직접 관리하는, DB 페이지 크기 칸들의 메모리 영역. 쿼리는 디스크 파일이 아니라 이 칸에 올라온 페이지를 읽고 고칩니다. PostgreSQL 에서는 여러 프로세스가 함께 쓰는 메모리라 <code>shared_buffers</code> 라고 부릅니다. 원하는 페이지가 이미 있으면 <code>shared hit</code>, 없어서 파일에서 가져오면 <code>shared read</code> 로 셉니다. 서로 다른 페이지 수가 아니라 접근 횟수라, 같은 페이지를 다시 만지면 다시 셉니다. 00장의 <code>hit=3</code> 은 페이지 세 장을 한 번씩 지나서 세 번입니다.</p>
+    </div>
+
+    <p>OS 가 이미 파일을 페이지로 캐시해 주는데, 데이터베이스는 자기 메모리에 버퍼 풀을 따로 둡니다. 선택 ④가 버린 것, 곧 "프로그램의 사정을 모르는 캐시"와 "언제 내려 쓸지 모르는 쓰기"가 DB 에는 치명적이기 때문입니다.</p>
+
+    <h3>OS 가 모르는 DB 사정 1 — 어떤 페이지가 다시 쓰일지</h3>
+    <p>테이블 전체를 한 번 훑는 큰 조회는 페이지를 한 번씩만 봅니다. 순수한 LRU 라면 방금 본 스캔 페이지가 "가장 최근"이 되어 앞에 서고, 자주 쓰던 인덱스 페이지는 뒤로 밀려 쫓겨납니다. 한 번 쓰고 말 페이지가 정말 자주 쓰는 페이지를 몰아내는 셈입니다. 리눅스의 변형도 두 번째 접근으로 어느 정도 걸러 내지만, 어느 조회가 한 번 훑고 말 스캔인지는 모릅니다. DB 는 그것을 압니다.</p>
+    <p>PostgreSQL 17 은 테이블이 <code>shared_buffers</code> 의 1/4 보다 크면, 순차 스캔이라는 것을 알고 처음부터 256KB, 곧 8KB 페이지 32칸짜리 전용 구역(링)을 주고 그 32칸만 돌려 쓰게 합니다. 스캔이 아무리 길어도 링 32칸 밖의 버퍼는 거의 밀어내지 않습니다.</p>
+    <p>InnoDB 는 조회를 가려내는 대신 스캔이 페이지에 닿는 모양을 이용합니다. 리눅스처럼 새로 읽은 페이지를 뒤쪽에 넣는데, LRU 줄의 끝에서 3/8 지점(<code>innodb_old_blocks_pct</code> 기본 37)입니다. 끝 가까이에서 시작하므로, 다시 쓰이지 않으면 곧 내보내집니다. 스캔은 한 페이지 안의 행들을 짧은 시간에 연달아 읽는데, 처음 접근한 뒤 1초(<code>innodb_old_blocks_time</code> 기본 1000ms) 안의 접근은 "다시 쓰임"으로 세지 않아 앞으로 올리지 않습니다. 05장의 규칙대로라면 두 번째 접근으로 셌을 접근입니다.</p>
+
+    <h3>OS 가 모르는 DB 사정 2 — 어떤 순서로 내려 써야 하는지</h3>
+    <p>데이터베이스는 페이지를 고치기 전에 "무엇을 바꿨는지"를 <strong>WAL</strong>(Write-Ahead Log, 먼저 쓰는 로그)에 남기고, 커밋할 때 이 로그 파일을 <code>fsync()</code> 계열 호출로 디스크까지 내립니다.</p>
+    <p>OS 페이지 캐시는 dirty page 를 아무 때나 내려 쓸 수 있습니다. 고친 페이지를 바로 넘기면 커널이 로그보다 먼저 내려 쓸 수 있고, 그 직후 전원이 나가면 디스크에는 무엇을 바꿨는지 적힌 기록이 없는 변경이 남습니다. 인덱스 페이지가 갈라질 때처럼 여러 페이지를 함께 고친 변경이라면, 일부 페이지만 새 상태로 남아도 맞춰 고칠 근거가 없습니다. 그래서 DB 는 고친 페이지를 자기 버퍼에 쥐고 있다가, 그 페이지에 대한 로그가 디스크에 내려간 뒤에 내보냅니다. 그 뒤에는 OS 에 넘겨도 괜찮습니다. 커널이 언제 내려 쓰든 로그로 되살릴 수 있기 때문입니다. DB 는 주기적으로 버퍼 풀의 dirty page 를 파일에 쓰고 <code>fsync()</code> 로 확실히 내려 둡니다(체크포인트, 07장).</p>
+
+    <h3>페이지의 크기와 모양도 DB 가 정한다</h3>
+    <p>버퍼 풀을 따로 두기로 했으니, 그 칸의 크기와 칸 안의 모양도 OS 와 상관없이 DB 사정에 맞춰 정할 수 있습니다. 크기를 정하는 저울은 인덱스에서 가장 잘 보입니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 인덱스 페이지 (B-tree)</span>
+      <p>기본 키 인덱스는 보통 <strong>B-tree</strong> 라는 나무 모양입니다. 맨 아래 <strong>리프 페이지</strong>들에 키와 "그 행이 테이블의 어디에 있나"가 키 순서대로 담기고, 그 위 페이지들에는 "이 범위의 키는 저 페이지로" 하는 안내가 담깁니다. 페이지 한 장에 키가 수백 개 들어가므로, 한 단계 올라갈 때마다 다룰 수 있는 키가 수백 배로 늘어납니다. 그래서 행이 수백만 개가 돼도 단계는 서너 개에 그칩니다. 00장의 조회는 2단계짜리 인덱스(맨 위 안내 페이지와 리프 페이지)를 거쳐 테이블 페이지 한 장에 닿았습니다. 이 설명은 PostgreSQL 기준이고, InnoDB 는 기본 키 인덱스의 리프 페이지에 행 자체를 담습니다.</p>
+    </div>
+
+    <ul>
+      <li><strong>페이지가 크면</strong> 한 장에 키가 더 많이 들어가 나무가 낮아지고, 디스크를 한 번 읽을 때 행을 더 많이 싣습니다.</li>
+      <li><strong>페이지가 작으면</strong> 행 하나만 고쳐도 다시 써야 하는 양이 적고, 버퍼 풀에서 필요 없는 이웃 행이 차지하는 자리도 줄어듭니다. 07장에서 볼 "쓰다가 찢어질 위험"도 작습니다.</li>
+    </ul>
+    <p>PostgreSQL 의 8KB 와 InnoDB 의 16KB 는 이 저울에서 서로 다른 지점을 고른 결과입니다. PostgreSQL 은 서버를 컴파일할 때, InnoDB 는 인스턴스를 처음 만들 때 크기를 정하고, 그 뒤에는 바꿀 수 없습니다. 이 크기는 디스크가 한 번에 온전히 쓰는 단위보다 큽니다(07장).</p>
+
+    <h3>PostgreSQL 페이지 한 장 들여다보기</h3>
+    <p>칸 안의 모양도 DB 가 정합니다. <code>pageinspect</code> 확장으로 앞의 <code>app_user</code> 테이블(행 1만 개, 84페이지)의 0번 페이지를 열었습니다.</p>
+    <p class="code-label">실측 — PostgreSQL 17, 0번 페이지 (발췌)</p>
+<pre><code><span class="c-kw">SELECT</span> lower, upper, pagesize
+<span class="c-kw">FROM</span> page_header(get_raw_page(<span class="c-str">'app_user'</span>, <span class="c-num">0</span>));
+ lower | upper | pagesize
+   548 |   600 |     8192
+
+<span class="c-kw">SELECT</span> lp, lp_off, lp_len <span class="c-kw">FROM</span> heap_page_items(get_raw_page(<span class="c-str">'app_user'</span>, <span class="c-num">0</span>));
+  lp | lp_off | lp_len
+   1 |   8136 |     53     <span class="c-com">← 첫 행은 페이지 맨 끝에</span>
+   2 |   8080 |     53     <span class="c-com">← 53바이트 행이 56바이트 간격으로</span>
+   3 |   8024 |     53
+ ...
+ 131 |    600 |     57     <span class="c-com">← 마지막 행, upper 와 같다</span></code></pre>
+
+    <div class="diagram">8KB 페이지 한 장의 바이트 위치
+
+  0    ~   23   헤더 24바이트
+  24   ~  547   줄 포인터 131개  → 앞에서부터 쌓는다   (lower = 548)
+  548  ~  599   빈 공간 52바이트
+  600  ~ 8191   행 131개         ← 뒤에서부터 채운다   (upper = 600)
+
+  24 + 131 × 4 = 548 = lower</div>
+
+    <p>페이지 맨 앞 24바이트는 헤더이고, 그 뒤로 <strong>줄 포인터</strong>(각 행이 페이지 안 어디에 몇 바이트로 있는지 적은 4바이트 항목)가 앞에서부터 쌓입니다. 행 자체는 페이지 끝에서부터 앞쪽으로 채웁니다. 행은 8바이트 단위로 줄 맞춰 놓이므로 53바이트 행도 56바이트를 차지합니다. 둘이 가운데서 만나면 페이지가 찬 것이고, 0번 페이지에는 52바이트가 남아 다음 행(57바이트)이 들어가지 못했습니다. 헤더 24바이트에 줄 포인터 131개 × 4바이트를 더하면 <code>lower</code> 값 548 이 정확히 나옵니다.</p>
+    <p>이런 모양을 <strong>슬롯 페이지</strong>(slotted page)라고 부릅니다. 바깥에서는 행을 "몇 번 페이지의 몇 번 줄 포인터"로 가리킵니다. PostgreSQL 에서는 이 주소를 <code>ctid</code> 라고 하고, <code>SELECT ctid, * FROM app_user</code> 로 볼 수 있습니다(<code>id=1</code> 은 <code>(0,1)</code>). 인덱스 리프 페이지가 들고 있는 "행의 위치"도 이 주소입니다. 정리 작업(<code>VACUUM</code> 등)으로 행이 페이지 안에서 자리를 옮겨도 줄 포인터의 숫자만 고치면 되므로, 바깥 주소는 바뀌지 않습니다.</p>
+
+    <div class="box warn">
+      <span class="tag">⚠️ 행 하나는 페이지를 넘지 못한다</span>
+      <p>PostgreSQL 은 행 하나를 여러 페이지에 걸쳐 저장하지 않습니다. 그리고 한 페이지에 행이 적어도 네 개는 들어가도록, 8KB 의 1/4 인 약 2KB 를 기준으로 둡니다. 행 전체가 약 2KB 를 넘으면, 긴 값부터 압축합니다. 압축해서 2KB 아래로 들어가면 행 안에 그대로 둡니다. 그래도 크면 그 값을 <strong>TOAST</strong> 라는 별도 테이블로 빼내고, 그 값 자리에 18바이트짜리 포인터를 남깁니다. 큰 <code>TextField</code> 나 <code>JSONField</code> 가 있는 테이블에서 이 차이가 드러납니다(08장).</p>
+    </div>
+
+    <h3>대가 — 같은 페이지가 두 번 캐시된다</h3>
+    <p>PostgreSQL 은 버퍼 풀을 두면서도 파일을 OS 의 보통 <code>read()</code>·<code>write()</code> 로 읽고 씁니다. 그래서 같은 8KB가 버퍼 풀에 한 번, 그 아래 OS 페이지 캐시에 또 한 번 올라갈 수 있습니다. 공식 문서는 DB 전용 서버라면 <code>shared_buffers</code> 를 메모리의 25% 정도에서 시작하라고 하고, 40%를 넘겨도 나아지기 어렵다고 적습니다. PostgreSQL 이 OS 캐시에도 기대기 때문입니다. OS 캐시를 건너뛰는 direct I/O 옵션(<code>debug_io_direct</code>)도 있지만, PostgreSQL 17 문서는 이것을 성능을 떨어뜨리는 개발자 테스트용 옵션으로 밝혀 둡니다.</p>
+    <p>MySQL InnoDB 는 반대 길을 갔습니다. MySQL 8.4 의 리눅스 기본값은 <code>innodb_flush_method=O_DIRECT</code> 로, 데이터 파일을 OS 페이지 캐시를 거치지 않고 읽고 씁니다(직접 확인한 값). 이중 캐시가 없으니 메모리 대부분을 버퍼 풀에 줍니다. 8.0 의 기본값은 OS 캐시에 쓴 뒤 <code>fsync()</code> 로 내리는 방식(설정값 이름도 <code>fsync</code>)이었고, 8.4 에서 <code>O_DIRECT</code> 로 바뀌었습니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">DB 사정에 맞춘 캐시와 페이지</p>
+        <ul><li>한 번만 읽는 스캔이 자주 쓰는 페이지를 밀어내지 않는다</li><li>로그가 먼저 내려간 뒤에 페이지를 내려 쓴다</li><li>인덱스 높이와 쓰기 양에 맞춘 크기, 행을 찾는 슬롯 구조</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">OS 에 맡기는 편함</p>
+        <ul><li>메모리를 버퍼 풀과 OS 캐시가 나눠 갖는다(PostgreSQL), 또는 OS 캐시 혜택을 포기한다(InnoDB <code>O_DIRECT</code>)</li><li>버퍼 크기와 교체 방식을 DB 가 직접 챙겨야 한다</li><li>DB 페이지가 디스크의 온전한 쓰기 단위보다 크다(07장)</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 버퍼 풀, 스캔 전용 링 · 3/8 지점 삽입, WAL, B-tree 페이지, 슬롯 페이지, <code>ctid</code>, TOAST, 이중 캐시.</p>
+  </section>
+
+  <!-- 07 -->
+  <section id="choice6">
+    <h2 class="sec"><span class="num">07</span>선택 ⑥ 크기가 어긋난 채로 쓴다</h2>
+    <p class="kicker">8KB 를 쓰는데 디스크는 512바이트씩 쓴다</p>
+    <p>DB 페이지가 어긋나는 가장 아래의 상대는 디스크 섹터입니다. PostgreSQL 8KB 페이지는 512바이트 섹터로 16개입니다. 디스크가 <strong>원자적으로</strong>, 곧 "다 쓰이거나 하나도 안 쓰이거나"를 보장하는 단위는 섹터입니다. PostgreSQL 문서도 "PostgreSQL 은 보통 한 번에 8192바이트, 곧 16섹터를 쓴다"고 하며, 쓰는 도중 전원이 나가면 일부 섹터만 새 내용인 페이지가 남을 수 있다고 경고합니다. 이것을 <strong>찢어진 페이지</strong>(torn page)라고 부릅니다. PostgreSQL 처럼 OS 페이지 캐시를 거쳐 쓰는 경우에는 8KB 가 4KB 페이지 두 장으로 나뉘어 따로 내려갈 수도 있어, 같은 문제가 생깁니다.</p>
+
+    <div class="diagram">8KB 페이지 = 512바이트 섹터 16개. 쓰는 도중 전원이 나가면
+
+  섹터   1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16
+         N  N  N  N  N  N  o  o  o  o  o  o  o  o  o  o
+
+  N = 새 내용, o = 옛 내용 (6번 섹터까지 쓰고 꺼졌다)
+  → 앞쪽의 줄 포인터는 새 내용인데, 그것이 가리키는 뒤쪽 행은 옛 내용이다</div>
+
+    <p>페이지를 섹터 크기(512바이트)로 줄이면 찢어질 일은 없지만, 06장 저울의 작은 쪽 끝이라 인덱스가 깊어지고 I/O 가 늘어납니다. 그래서 DB 들은 큰 페이지를 유지하고, 찢어진 페이지를 따로 고칠 수 있게 페이지 전체를 한 번 더 써 둡니다. WAL 에는 보통 "이 페이지의 이 부분을 이렇게 바꿨다"는 변경분만 적히는데, 바탕 페이지가 깨지면 변경을 다시 적용할 곳이 없기 때문입니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 체크포인트 (checkpoint)</span>
+      <p><strong>체크포인트</strong> = 체크포인트를 시작한 때까지 고친 dirty page 를 모두 파일에 쓰고 <code>fsync()</code> 로 디스크까지 확실히 내린 뒤, 복구 시작점을 그 시작 위치로 옮겨 두는 일(PostgreSQL 기준). 데이터베이스는 이것을 주기적으로 하고, 그 앞의 로그는 복구에 더 필요 없어집니다.</p>
+    </div>
+
+    <ul>
+      <li><strong>PostgreSQL <code>full_page_writes</code></strong>(기본 on) — 체크포인트 뒤에 어떤 페이지를 처음 고칠 때, 페이지 전체를 WAL 에 함께 남깁니다. 복구는 체크포인트부터 시작하므로, 그 뒤 첫 수정 때 온전한 사본이 한 번 있으면 충분합니다. 복구할 때는 이 사본으로 페이지를 통째로 되돌린 뒤 이후 변경을 적용합니다.</li>
+      <li><strong>InnoDB doublewrite</strong>(기본 ON, 직접 확인) — 고친 페이지를 제자리에 쓰기 전에 doublewrite 영역에 먼저 씁니다. 제자리 쓰기가 찢어지면 그 사본에서 되살립니다. 사본 쓰기가 찢어졌다면 제자리 페이지는 아직 손대지 않은 옛 상태이므로, 로그로 복구할 수 있습니다.</li>
+    </ul>
+    <p>ZFS 처럼 덮어쓰지 않고 새 자리에 쓴 뒤 가리키는 곳만 바꾸는 파일 시스템에서는 부분 쓰기가 남지 않습니다. 그래서 PostgreSQL 문서는 이런 환경에서 <code>full_page_writes</code> 를 꺼도 된다고 안내합니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">DB 가 고른 페이지 크기</p>
+        <ul><li>8KB·16KB 페이지를 섹터 크기로 줄이지 않는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">페이지 한 장 쓰기의 원자성</p>
+        <ul><li>쓰는 도중 꺼지면 찢어진 페이지가 남는다</li><li>찢어진 페이지를 되살리려고 같은 페이지를 한 번 더 쓴다(WAL 전체 페이지 기록, doublewrite)</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 원자적 쓰기, 찢어진 페이지, 체크포인트, full page write, doublewrite buffer.</p>
+  </section>
+
+  <!-- 08 -->
+  <section id="django">
+    <h2 class="sec"><span class="num">08</span>실무 — Django 와 PostgreSQL 에서</h2>
+    <p class="kicker">코드가 몇 페이지를 건드리는지 세는 습관</p>
+
+    <h3>1. <code>BUFFERS</code> 숫자는 페이지 접근 횟수다</h3>
+    <p>Django 에서는 <code>QuerySet.explain()</code> 에 옵션을 넘겨 같은 정보를 얻습니다.</p>
+<pre><code><span class="c-fn">print</span>(User.objects.filter(id=<span class="c-num">4242</span>).explain(analyze=<span class="c-kw">True</span>, buffers=<span class="c-kw">True</span>))</code></pre>
+    <p><code>hit</code> 과 <code>read</code> 는 06장의 버퍼 풀에 접근한 횟수입니다. 아래 두 쿼리는 페이지를 한 번씩만 지나므로 장수와 같지만, 조인처럼 같은 인덱스를 여러 번 찾는 쿼리는 같은 페이지를 반복해서 세므로 실제 장수보다 훨씬 커집니다. 또 하나 주의할 점은 <code>read</code> 가 OS 페이지 캐시에서 왔는지 실제 디스크에서 왔는지 이 숫자만으로는 구분되지 않는다는 것입니다. 실측한 두 쿼리를 비교하면 감이 옵니다.</p>
+    <table>
+      <thead><tr><th>쿼리 (행 1만 개)</th><th>건드린 페이지</th></tr></thead>
+      <tbody>
+        <tr><td>기본 키로 한 행 (<code>get(id=…)</code>)</td><td>3장 = 인덱스 2 + 테이블 1</td></tr>
+        <tr><td>전체 개수 (<code>count()</code>)</td><td>84장 = 테이블 전체</td></tr>
+      </tbody>
+    </table>
+    <p>쿼리 비용은 대체로 "몇 행을 돌려주나"보다 "몇 페이지를 건드리나"를 따라갑니다. 행이 수백만 개가 돼도 기본 키 조회는 인덱스 단계가 한두 개 늘 뿐이지만, <code>count()</code> 는 훑는 페이지 수, 곧 테이블(또는 PostgreSQL 이 대신 훑기로 고른 인덱스)의 페이지 수만큼 늘어납니다.</p>
+
+    <h3>2. 큰 칼럼은 안 읽으면 TOAST 페이지도 안 읽는다</h3>
+    <p>06장의 TOAST 때문에, 긴 본문은 별도 테이블의 페이지에 있을 수 있습니다. 목록 화면에서 본문이 필요 없다면 빼고 읽습니다.</p>
+    <p class="code-label">❌ 목록인데 본문까지 — TOAST 로 빠진 본문마다 TOAST 테이블의 인덱스와 페이지를 따로 읽는다</p>
+<pre><code>posts = Post.objects.order_by(<span class="c-str">"-id"</span>)[:<span class="c-num">50</span>]</code></pre>
+    <p class="code-label">✅ 목록에 필요한 칼럼만</p>
+<pre><code>posts = Post.objects.order_by(<span class="c-str">"-id"</span>).defer(<span class="c-str">"body"</span>)[:<span class="c-num">50</span>]</code></pre>
+    <p>본문이 행 안에 그대로 있거나 압축만 되어 행 안에 남았다면, <code>defer()</code> 해도 같은 테이블 페이지를 읽습니다. 이때 줄어드는 것은 DB 에서 앱으로 보내는 데이터뿐입니다.</p>
+    <p>두 쿼리를 1절의 방법으로 비교하면 <code>BUFFERS</code> 가 같게 나옵니다. TOAST 의 본문은 결과를 보낼 때 읽는데, 기본 <code>EXPLAIN ANALYZE</code> 는 결과를 보내지 않으므로 이 읽기를 세지 않습니다. PostgreSQL 17 부터는 <code>SERIALIZE</code> 옵션을 붙이면 이 읽기까지 <code>Buffers</code> 에 잡힙니다.</p>
+
+    <h3>3. 기본 키 모양이 인덱스 페이지에 흔적을 남긴다</h3>
+    <p>기본 키 인덱스의 리프 페이지는 키 순서대로 늘어서 있습니다. 새 키가 어디에 들어가는지에 따라 건드리는 페이지 수가 크게 달라집니다. 아래 표의 <strong>채움률</strong>은 리프 페이지가 평균적으로 몇 % 차 있는지입니다. 행 50만 개짜리 테이블 세 개를 만들고, 체크포인트 직후(dirty page 가 0인 시점) 1만 건을 더 넣은 뒤 버퍼 풀에서 dirty 상태인 인덱스 페이지 수를 셌습니다.</p>
+    <table>
+      <thead><tr><th>기본 키</th><th>인덱스 크기 · 페이지 채움률</th><th>1만 건 삽입이 고친 인덱스 페이지</th></tr></thead>
+      <tbody>
+        <tr><td><code>bigint</code> 순차 (<code>BigAutoField</code>)</td><td>1,401장 · 90%</td><td>29장</td></tr>
+        <tr><td><code>uuid4</code> (<code>UUIDField(default=uuid.uuid4)</code>)</td><td>약 2,410장 · 73%</td><td>약 2,370장 (약 98%)</td></tr>
+        <tr><td>UUIDv7</td><td>1,966장 · 90%</td><td>42장</td></tr>
+      </tbody>
+    </table>
+    <p>순차 키는 늘 인덱스 오른쪽 끝에 붙으므로 끝쪽 몇 장만 고칩니다. PostgreSQL 은 오른쪽 끝 페이지가 가득 차 갈라질 때 왼쪽 페이지를 90%만 채워 두고 나머지를 새 페이지로 넘깁니다(B-tree 기본 fillfactor 90). 그래서 채움률이 90% 입니다. <code>uuid4</code> 는 값이 무작위라 새 키가 인덱스 전체에 흩어지고, 1만 건이 거의 모든 리프 페이지를 한 번씩 고쳤습니다. 무작위 키로 50만 건을 쌓는 동안 꽉 찬 페이지 중간에 끼어들 때마다 페이지가 반씩 갈라졌기 때문에, 1만 건을 넣기 전부터 채움률이 73% 수준이었습니다. 그만큼 인덱스가 큽니다.</p>
+    <p>이 실험은 인덱스 전체(최대 약 19MB)가 버퍼 풀(128MB)에 다 들어가 디스크 읽기 차이는 나지 않았습니다. 인덱스가 버퍼 풀보다 커지면, 흩어진 삽입마다 버퍼에 없는 페이지를 읽어 와야 합니다. 고친 페이지가 많은 만큼 내려 쓸 양도 늘고, 07장의 전체 페이지 기록도 페이지마다 붙습니다.</p>
+    <p>UUIDv7 은 앞부분이 시각이라 새 값이 끝쪽에 모입니다. 실험에 쓴 생성기는 같은 밀리초 안에서도 값이 커지는 방식이라 순차 키와 거의 같게 움직였습니다. 크기 차이는 UUID(16바이트)가 <code>bigint</code>(8바이트)보다 큰 데서 옵니다. 밀리초 안에서는 무작위인 생성기라면 빠르게 넣을 때 끝 구간 안에서 페이지가 갈라질 수 있습니다.</p>
+  </section>
+
+  <!-- 09 -->
+  <section id="cheatsheet">
+    <h2 class="sec"><span class="num">09</span>한 장 요약 치트시트</h2>
+    <div class="tldr">
+      <span class="tag">왜 데이터를 페이지 단위로 다루나</span>
+      <p><strong>OS 는 메모리를 아무 빈 칸에나 나눠 주고 위치 장부를 감당할 크기로 줄이려고, DB 는 느린 디스크에서 한 번에 이웃까지 실으려고 고정 크기 덩어리로 묶습니다.</strong> 칸이 작으면 낭비가 적고 크면 TLB 가 가벼운데, x86-64 리눅스는 4KB 에 huge page 를 더하는 쪽을, Apple Silicon 맥은 16KB 로 키우는 쪽을 골랐습니다.</p>
+    </div>
+    <div class="tldr">
+      <span class="tag">왜 DB 는 따로, 다른 크기로 갖나</span>
+      <p><strong>OS 페이지 캐시는 DB 의 사정을 모르기 때문입니다.</strong> DB 는 어떤 페이지가 다시 쓰일지 알고, 로그를 먼저 내려 쓴 뒤에 페이지를 내려 써야 합니다. 그래서 버퍼 풀을 따로 두고, 그 칸의 크기는 인덱스 높이·한 번 I/O 의 양과 쓰기 양 사이에서 따로 정합니다. 그 대가로 메모리를 OS 캐시와 나눠 쓰거나(PostgreSQL) OS 캐시를 건너뛰고(InnoDB), 디스크가 한 번에 쓰는 단위보다 큰 페이지가 찢어져도 되살릴 수 있게 같은 페이지를 한 번 더 씁니다.</p>
+    </div>
+
+    <h3>흐름</h3>
+    <table>
+      <thead><tr><th>선택</th><th>우선한 것 / 버린 것</th><th>생긴 개념</th></tr></thead>
+      <tbody>
+        <tr><td>① 같은 크기 칸으로 자른다</td><td>아무 빈 칸이나 쓰는 단순함 / 딱 맞는 크기, 장부 없는 접근</td><td>페이지 · 프레임, 페이지 테이블, 내부 단편화</td></tr>
+        <tr><td>② 프로그램마다 장부를 준다</td><td>격리, 쓸 때만 붙이기 / TLB miss · 폴트 · 디스크 대기</td><td>가상 주소, 다단계 페이지 테이블, TLB, 페이지 폴트, 스왑</td></tr>
+        <tr><td>③ 칸 크기를 정한다</td><td>작은 기본 크기 / 큰 메모리에서의 변환 효율</td><td>huge page, THP</td></tr>
+        <tr><td>④ 파일도 페이지로 캐시</td><td>모든 프로그램의 공짜 캐시 / 쓰기 즉시성, 프로그램의 통제권</td><td>페이지 캐시, dirty page, readahead, LRU, <code>fsync</code></td></tr>
+        <tr><td>⑤ DB 가 자기 페이지를 갖는다</td><td>DB 사정에 맞춘 캐시·쓰기 순서·크기 / OS 에 맡기는 편함</td><td>버퍼 풀, WAL, B-tree 페이지, 슬롯 페이지, <code>ctid</code>, TOAST, 이중 캐시</td></tr>
+        <tr><td>⑥ 크기가 어긋난 채로 쓴다</td><td>DB 가 고른 크기 / 페이지 쓰기의 원자성</td><td>원자적 쓰기, 찢어진 페이지, 체크포인트, full page write, doublewrite</td></tr>
+      </tbody>
+    </table>
+
+    <h3>기억할 것</h3>
+    <table>
+      <thead><tr><th>기억할 것</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>크기</td><td>리눅스 4KB · Apple Silicon 맥 16KB · PostgreSQL 8KB · InnoDB 16KB. <code>mmap.PAGESIZE</code>, <code>SHOW block_size</code> 로 확인</td></tr>
+        <tr><td><code>BUFFERS</code></td><td><code>shared hit</code> / <code>read</code> 는 페이지 접근 횟수(같은 페이지도 다시 셈). 쿼리 비용은 돌려준 행보다 건드린 페이지를 따른다</td></tr>
+        <tr><td><code>write()</code></td><td>페이지 캐시에 넣고 돌아온다. 디스크 저장은 <code>fsync()</code> 가 끝나야 확실하다</td></tr>
+        <tr><td>기본 키</td><td><code>uuid4</code> 는 삽입이 인덱스 전체에 흩어진다. 순차 키나 UUIDv7(밀리초 안에서도 커지는 생성기)은 끝쪽 몇 장만 고친다</td></tr>
+        <tr><td>큰 칼럼</td><td>행이 약 2KB 를 넘으면 긴 값부터 압축하고, 그래도 크면 TOAST 로 뺀다. 빠진 값은 <code>defer()</code> 하면 읽지 않는다</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="wrap">
+  <h3>더 읽어보기 (출처)</h3>
+  <ul>
+    <li>Arpaci-Dusseau, <em>Operating Systems: Three Easy Pieces</em> — <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf">Paging: Introduction</a> · <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf">Paging: Faster Translations (TLBs)</a> (외부·내부 단편화, 페이지 번호와 오프셋, 페이지 테이블, TLB)</li>
+    <li>Wikipedia — <a href="https://en.wikipedia.org/wiki/Atlas_(computer)">Atlas (computer)</a> · ETHW — <a href="https://ethw.org/Milestones:Atlas_Computer_and_the_Invention_of_Virtual_Memory,_1957-1962">Atlas Computer and the Invention of Virtual Memory</a> (페이징 가상 메모리를 처음 쓴 기계, one-level store, 맨체스터 대학·Ferranti)</li>
+    <li>Linux 커널 문서 — <a href="https://docs.kernel.org/arch/x86/x86_64/mm.html">x86_64 Memory Management</a> (4단계·5단계 페이지 테이블) · <a href="https://docs.kernel.org/admin-guide/mm/transhuge.html">Transparent Hugepage Support</a> (폴트 감소는 거의 무관하고 TLB miss 감소·가속이 핵심이라는 것, THP 는 익명 메모리와 shmem 에 적용)</li>
+    <li>PostgreSQL 17 문서 — <a href="https://www.postgresql.org/docs/17/storage-page-layout.html">Database Page Layout</a> (8KB, 24바이트 헤더, 4바이트 줄 포인터, 앞뒤에서 채우는 구조, 컴파일 때 크기 선택) · <a href="https://www.postgresql.org/docs/17/storage-toast.html">TOAST</a> (행이 페이지를 넘지 못함, 행 기준 약 2KB 임계값, 압축 후 별도 저장, 18바이트 포인터) · <a href="https://github.com/postgres/postgres/blob/REL_17_STABLE/src/include/access/heaptoast.h">heaptoast.h</a> (<code>TOAST_TUPLES_PER_PAGE</code> 4) · <a href="https://www.postgresql.org/docs/17/runtime-config-resource.html">Resource Consumption</a> (<code>shared_buffers</code> 25% 시작·40% 상한과 OS 캐시 의존) · <a href="https://www.postgresql.org/docs/17/runtime-config-developer.html">Developer Options</a> (<code>debug_io_direct</code> 는 개발자 테스트용) · <a href="https://www.postgresql.org/docs/17/wal-reliability.html">Reliability</a> (8192바이트 = 16섹터, 부분 쓰기, ZFS) · <a href="https://www.postgresql.org/docs/17/runtime-config-wal.html">Write Ahead Log 설정</a> (<code>full_page_writes</code> 가 체크포인트 뒤 첫 수정 때 페이지 전체를 기록) · <a href="https://www.postgresql.org/docs/17/wal-configuration.html">WAL Configuration (checkpoints)</a> (체크포인트가 dirty page 를 디스크까지 내린 뒤 앞선 로그를 재활용) · <a href="https://www.postgresql.org/docs/17/sql-createindex.html">CREATE INDEX</a> (B-tree 기본 fillfactor 90, 오른쪽 끝 확장 때 그만큼 채움)</li>
+    <li>PostgreSQL 소스 — <a href="https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/storage/buffer/README">src/backend/storage/buffer/README</a> (테이블이 <code>shared_buffers</code> 의 1/4 보다 클 때 순차 스캔에 쓰는 256KB 링)</li>
+    <li>MySQL 8.4 문서 — <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-performance-midpoint_insertion.html">Making the Buffer Pool Scan Resistant</a> (3/8 지점 삽입, <code>innodb_old_blocks_pct</code> 37, <code>innodb_old_blocks_time</code> 1000) · <a href="https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-diskio.html">Optimizing InnoDB Disk I/O</a> (<code>O_DIRECT</code>) · <a href="https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html">What Is New in MySQL 8.4</a> (리눅스 <code>innodb_flush_method</code> 기본값이 <code>fsync</code> 에서 <code>O_DIRECT</code> 로) · <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-init-startup-configuration.html">InnoDB Startup Configuration</a> (페이지 크기는 인스턴스를 처음 만들 때 정함)</li>
+    <li>Django 5.2 문서 — <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#explain">QuerySet.explain()</a> (PostgreSQL 옵션 전달) · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#defer">defer()</a></li>
+    <li>로컬 재현 — macOS(Apple Silicon) · Docker 리눅스(THP always), PostgreSQL 17.12 (<code>pageinspect</code> · <code>pgstattuple</code> · <code>pg_buffercache</code>), MySQL 8.4.13, Python 3.12 · 3.14 (본문의 "실측"과 "직접 확인" 표시 전부)</li>
+  </ul>
+  <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+</footer>
+
+<!-- TOC 현재 위치 하이라이트 -->
+<script>
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      const a = map.get(e.target.id);
+      if (a && e.isIntersecting) {
+        links.forEach(l => { l.style.color = ''; l.style.fontWeight = ''; });
+        a.style.color = 'var(--accent)';
+        a.style.fontWeight = '700';
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>
