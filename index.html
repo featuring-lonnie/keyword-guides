@@ -201,7 +201,7 @@
     <h1>주니어 개발자를 위한<br>안내서 모음</h1>
     <p class="lede">매주 하나의 키워드를 골라, 왜 그것이 존재하게 됐는지부터 우리 스택 어디에 숨어 있는지까지 한 편으로 끝내는 문서들. 각 편은 독립적이라 아무 순서로 읽어도 됩니다.</p>
     <div class="meta-row">
-      <span class="pill">📚 17편</span>
+      <span class="pill">📚 18편</span>
       <span class="pill">☕ 편당 15~50분</span>
       <span class="pill">🐍 Python·Django 스택으로 연결</span>
     </div>
@@ -214,6 +214,20 @@
 
   <div class="cards">
 
+    <a class="card" href="backpressure-guide.html">
+      <div class="top">
+        <span class="no">18</span>
+        <h3>배압(Backpressure) — 받는 쪽이 못 따라갈 때 고르는 길</h3>
+        <span class="date">2026-12-10</span>
+      </div>
+      <p class="desc">받는 쪽이 감당하지 못한다는 사실을 보내는 쪽에 알리는 방법은 기다리게 하기, 느리게 하기, 버리기 셋이다. 아무 신호 없이 쌓아 두는 길에서 출발해, 대기열 한도 · 속도 신호 · 빠른 거절 · 백오프와 지터가 앞 선택이 버린 것을 차례로 메우는 흐름을 따라간다. 보내는 쪽을 멈출 수 있는지, 늦어도 되는지, 잃어도 되는지로 셋 중 하나를 고르는 법과 nginx · gunicorn · Django · Celery 에서 각 대기열이 넘칠 때 일어나는 일까지.</p>
+      <p class="quote">💬 감당할 수 없는 속도로 요청이 오면 기다리게 할지, 느리게 처리할지, 버릴지, 처리하는 방법도 시스템 특성마다 다르다</p>
+      <div class="tags">
+        <span class="tag">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+        <span class="tag">🔬 asyncio · TCP · nginx · psycopg 풀에서 직접 재 봄</span>
+        <span class="tag">🔑 대기열마다 "여기까지"를 정한다</span>
+      </div>
+    </a>
     <a class="card" href="page-guide.html">
       <div class="top">
         <span class="no">17</span>

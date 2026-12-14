@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>배압(Backpressure) — 받는 쪽이 못 따라갈 때 고르는 길</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-soft: #161b22;
+    --bg-card: #1a2029;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --text-dim: #9aa7b4;
+    --text-faint: #6b7683;
+    --accent: #58a6ff;
+    --accent-2: #7ee787;
+    --cmd: #ff9e64;
+    --qry: #79c0ff;
+    --warn: #f0b429;
+    --danger: #f47067;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    --maxw: 860px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --bg-card: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --text-dim: #57606a;
+      --text-faint: #8c959f;
+      --accent: #0969da;
+      --accent-2: #1a7f37;
+      --cmd: #bc4c00;
+      --qry: #0550ae;
+      --warn: #9a6700;
+      --danger: #cf222e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 22px; }
+
+  header.hero {
+    padding: 72px 0 48px;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(1200px 400px at 50% -50%, rgba(88,166,255,0.10), transparent);
+  }
+  .eyebrow {
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 18px;
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  .lede { font-size: 19px; color: var(--text-dim); max-width: 680px; margin: 0; }
+  .quote-hero {
+    margin: 22px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent);
+    background: var(--bg-soft); border-radius: 0 8px 8px 0; font-size: 16px; color: var(--text-dim);
+  }
+  .quote-hero strong { color: var(--text); }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .pill {
+    font-size: 13px; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  nav.toc {
+    margin: 34px 0; padding: 22px 24px; background: var(--bg-soft);
+    border: 1px solid var(--border); border-radius: 14px;
+  }
+  nav.toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin: 0 0 14px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+  nav.toc li { margin: 5px 0; break-inside: avoid; }
+  nav.toc a { color: var(--text); text-decoration: none; font-size: 15px; }
+  nav.toc a:hover { color: var(--accent); }
+
+  main { padding: 10px 0 80px; }
+  section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  h2.sec {
+    font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 6px; scroll-margin-top: 20px;
+  }
+  h2.sec .num {
+    display: inline-block; font-family: var(--mono); font-size: 15px; color: var(--accent);
+    background: rgba(88,166,255,0.12); border-radius: 8px; padding: 2px 10px; margin-right: 12px;
+    vertical-align: middle; font-weight: 600;
+  }
+  h3 { font-size: 20px; font-weight: 700; margin: 30px 0 10px; letter-spacing: -0.01em; }
+  h4 { font-size: 16px; font-weight: 700; margin: 22px 0 8px; color: var(--text); }
+  p { margin: 12px 0; }
+  strong { color: var(--text); font-weight: 700; }
+  a { color: var(--accent); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 7px 0; }
+
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    padding: 1.5px 6px; border-radius: 6px; color: var(--accent-2);
+  }
+  pre {
+    background: #0b0e13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; overflow-x: auto; margin: 16px 0; position: relative;
+    font-size: 14px; line-height: 1.6;
+  }
+  @media (prefers-color-scheme: light) { pre { background: #f6f8fa; } }
+  pre code { background: none; border: none; padding: 0; color: var(--text); font-size: 14px; }
+  .c-kw { color: #ff7b72; } .c-fn { color: #d2a8ff; } .c-str { color: #a5d6ff; }
+  .c-com { color: var(--text-faint); font-style: italic; } .c-num { color: #79c0ff; }
+  .c-ok { color: var(--accent-2); } .c-bad { color: var(--danger); }
+  @media (prefers-color-scheme: light) {
+    .c-kw { color: #cf222e; } .c-fn { color: #8250df; } .c-str { color: #0a3069; } .c-num { color: #0550ae; }
+  }
+  .code-label {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-faint); margin: 18px 0 -8px;
+  }
+
+  .box {
+    margin: 20px 0; padding: 16px 20px; border-radius: 12px;
+    border: 1px solid var(--border); border-left-width: 4px; background: var(--bg-card);
+  }
+  .box .tag { font-weight: 700; font-size: 14px; display: block; margin-bottom: 4px; }
+  .box p:first-of-type { margin-top: 4px; }
+  .box p:last-child { margin-bottom: 0; }
+  .box.tip { border-left-color: var(--accent-2); }
+  .box.tip .tag { color: var(--accent-2); }
+  .box.warn { border-left-color: var(--warn); }
+  .box.warn .tag { color: var(--warn); }
+  .box.danger { border-left-color: var(--danger); }
+  .box.danger .tag { color: var(--danger); }
+  .box.note { border-left-color: var(--accent); }
+  .box.note .tag { color: var(--accent); }
+  .box.analogy { border-left-color: #d2a8ff; }
+  .box.analogy .tag { color: #d2a8ff; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+  .split .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; background: var(--bg-card); }
+  .split .card.cmd { border-top: 3px solid var(--cmd); }
+  .split .card.qry { border-top: 3px solid var(--qry); }
+  .split .card h4 { margin-top: 0; font-size: 18px; }
+  .split .card.cmd h4 { color: var(--cmd); }
+  .split .card.qry h4 { color: var(--qry); }
+  .split .card ul { padding-left: 18px; margin: 8px 0 0; font-size: 15px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+
+  .diagram {
+    font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; overflow-x: auto; color: var(--text-dim); margin: 18px 0;
+  }
+  .kicker { color: var(--text-dim); font-size: 15px; margin: 2px 0 18px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: 1fr; } }
+  .stat {
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--bg-card);
+  }
+  .stat .big { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .stat .lbl { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  .ladder { counter-reset: step; margin: 20px 0; padding: 0; list-style: none; }
+  .ladder li {
+    position: relative; padding: 14px 18px 14px 60px; margin: 12px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .ladder li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 16px; top: 14px; width: 30px; height: 30px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .ladder li strong { display: block; margin-bottom: 3px; }
+
+  .timeline { margin: 20px 0; padding: 0; list-style: none; }
+  .timeline li {
+    position: relative; padding: 12px 18px 12px 110px; margin: 10px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .timeline li .yr {
+    position: absolute; left: 16px; top: 14px;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent);
+  }
+  .timeline li strong { display: block; margin-bottom: 2px; }
+  .timeline li span.desc { font-size: 15px; color: var(--text-dim); }
+  @media (max-width: 640px) {
+    .timeline li { padding-left: 18px; padding-top: 38px; }
+  }
+
+  footer { padding: 40px 0 60px; color: var(--text-faint); font-size: 14px; }
+  footer h3 { color: var(--text-dim); font-size: 15px; }
+  footer a { color: var(--text-dim); }
+  footer ul { padding-left: 20px; }
+
+  .tldr {
+    background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(126,231,135,0.06));
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin: 24px 0;
+  }
+  .tldr .tag { color: var(--accent); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p { margin: 8px 0 0; font-size: 16px; }
+
+  /* ===== 모바일 대응 (mobile) ===== */
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    header.hero { padding: 48px 0 34px; }
+    h1 { font-size: clamp(25px, 7.2vw, 34px); }
+    .lede { font-size: 17px; }
+    .quote-hero { font-size: 15px; padding: 11px 15px; }
+    .pill { font-size: 12px; padding: 5px 11px; }
+    main { padding: 6px 0 56px; }
+    section { padding: 26px 0; }
+    h2.sec { font-size: clamp(21px, 5.6vw, 26px); }
+    h2.sec .num { font-size: 13px; padding: 2px 8px; margin-right: 9px; }
+    h3 { font-size: 18px; }
+
+    /* 긴 식별자(innodb_flush_log_at_trx_commit 등)가 표·문단을 밀어내지 않도록 */
+    /* 긴 토큰은 code 안에만 있으므로 줄바꿈 허용은 code로 한정한다.
+       셀 전체에 걸면 'PostgreSQL'이 글자 단위로 쪼개진다. */
+    code { overflow-wrap: anywhere; }
+    th, td { padding: 9px 10px; font-size: 14px; }
+    th { font-size: 12px; }
+    td code, th code { font-size: 0.82em; }
+
+    pre { padding: 14px 15px; }
+    pre, pre code { font-size: 13px; }
+    .diagram { font-size: 11px; padding: 15px; line-height: 1.45; }
+    .box { padding: 14px 16px; }
+    .tldr { padding: 17px 18px; }
+    .tldr p { font-size: 15px; }
+    .stat .big { font-size: 23px; }
+    .ladder li { padding: 13px 15px 13px 52px; }
+    .ladder li::before { left: 13px; top: 13px; width: 27px; height: 27px; font-size: 14px; }
+    nav.toc { padding: 18px 18px; margin: 26px 0; }
+    footer { padding: 30px 0 48px; }
+
+    /* index.html 카드 */
+    a.card { padding: 17px 18px; }
+    a.card h3 { font-size: 19px; }
+    a.card .date { margin-left: 0; width: 100%; order: 3; }
+    a.card .desc, a.card .quote { font-size: 14px; }
+  }
+
+  /* ===== 목록 back-link ===== */
+  .backlink {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 500; text-decoration: none;
+    color: var(--text-dim); margin-bottom: 20px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft);
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .backlink:hover { color: var(--accent); border-color: var(--accent); }
+  footer .backlink { margin: 26px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+    <div class="eyebrow">금주의 키워드 · 주니어 개발자용</div>
+    <h1>배압(Backpressure)<br>받는 쪽이 못 따라갈 때 고르는 길</h1>
+    <p class="lede">Celery 워커는 1초에 10건을 처리하는데 작업이 1초에 20건씩 들어오면, 남는 10건은 어디로 갈까요? 큐에 쌓인다면 얼마나 오래, 얼마나 많이 쌓여도 될까요? 요청이 감당할 수 없이 몰릴 때 서버가 할 수 있는 일은 몇 가지뿐이고, 어느 쪽을 고르느냐에 따라 장애의 모양이 달라집니다.</p>
+    <p class="quote-hero">💬 <strong>"시스템이 감당할 수 없는 속도로 요청이 발생하면 기다리게 할지, 느리게 처리해야 할지, 버려야 할지 처리하는 방법도 시스템 특성마다 다 다릅니다."</strong></p>
+    <div class="meta-row">
+      <span class="pill">☕ 읽는 데 ~48분</span>
+      <span class="pill">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+      <span class="pill">🔬 asyncio · TCP · nginx · psycopg 풀에서 직접 재 봄</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TOC ============ -->
+<div class="wrap">
+  <nav class="toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#intro">들어오는 속도가 처리 속도보다 빠를 때</a></li>
+      <li><a href="#concept">대기열과 배압</a></li>
+      <li><a href="#choice1">선택 ① 받는 대로 쌓아 둔다</a></li>
+      <li><a href="#choice2">선택 ② 대기열에 한도를 두고 보내는 쪽을 멈춘다</a></li>
+      <li><a href="#choice3">선택 ③ 보내는 쪽이 덜 보내게 한다</a></li>
+      <li><a href="#choice4">선택 ④ 감당 못 할 몫은 빨리 거절한다</a></li>
+      <li><a href="#choice5">선택 ⑤ 다시 보낼 때는 간격을 벌리고 흩는다</a></li>
+      <li><a href="#django">실무 — Django 와 Celery 의 대기열</a></li>
+      <li><a href="#cheatsheet">한 장 요약 치트시트</a></li>
+    </ol>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- 00 -->
+  <section id="intro">
+    <h2 class="sec"><span class="num">00</span>들어오는 속도가 처리 속도보다 빠를 때</h2>
+    <p class="kicker">관통 질문의 전제부터 짚기</p>
+    <p>일을 만들어 넘기는 쪽과 받아서 처리하는 쪽이 있으면, 둘의 속도는 늘 조금씩 다릅니다. 웹 서버는 사용자 요청을 받고, Celery 워커는 큐에서 작업을 꺼내고, 데이터베이스는 쿼리를 받습니다. 넘기는 쪽이 잠깐 빠른 정도면 문제가 없습니다. 문제는 넘기는 쪽이 <strong>꾸준히</strong> 더 빠를 때입니다. 처리하지 못한 몫은 어딘가에 남아야 하고, 그 "어딘가"를 어떻게 다루느냐가 이 문서의 주제입니다.</p>
+    <p>꾸준한 초과를 끝내는 방법은 결국 둘뿐입니다. 처리하는 쪽을 늘리거나, 들어오는 일을 줄이는 것입니다. 하지만 워커를 늘리는 데는 시간이 걸리고, 늘려도 그 뒤의 데이터베이스 같은 다음 한도에 걸립니다. 그동안 시스템이 무너지지 않게 하는 것이 배압의 몫입니다.</p>
+    <p>짧은 답부터 하면 이렇습니다. <strong>배압</strong>(backpressure)은 받는 쪽이 감당하지 못한다는 사실을 보내는 쪽에 되돌려 알리고, 보내는 쪽이 그에 맞춰 움직이게 만드는 장치입니다. 알리는 방법은 위 인용문이 꼽은 세 가지와 같고, 이 문서에서는 셋을 이렇게 구분합니다.</p>
+    <ul>
+      <li><strong>기다리게 하기</strong> — 보내는 쪽이 자원(스레드·연결)을 쥔 채 자리가 날 때까지 멈춥니다.</li>
+      <li><strong>느리게 하기</strong> — 받는 쪽이 정한 속도에 맞춰 보내는 쪽이 덜 보내거나 나중에 다시 보냅니다. 보내는 쪽은 그동안 자원을 놓고 다른 일을 할 수 있습니다.</li>
+      <li><strong>버리기</strong> — 감당하지 못할 몫을 받지 않고 거절합니다.</li>
+    </ul>
+    <p>어느 쪽을 고를지는 시스템마다 다른 세 가지 성질이 정합니다. <strong>보내는 쪽을 멈출 수 있는가, 늦게 처리한 결과도 쓸모가 있는가, 잃어도 되는 일인가</strong>입니다. 멈출 수도, 늦출 수도, 잃을 수도 없는 일이라면 남는 길은 거절을 알려 보낸 쪽이 다시 보내게 하는 것입니다. 첫째 성질에는 하위 질문이 하나 붙습니다. 멈춰도 되는 보내는 쪽이라면, 기다리는 동안 자원을 쥐고 있어도 되는지가 기다리게 하기와 느리게 하기를 가릅니다. 한 프로세스 안이나 한 연결로 이어진 생산자처럼 쥐고 있어도 되면 기다리게 하고, 요청마다 연결과 스레드를 따로 잡는 클라이언트처럼 쥐고 있으면 안 되면 느리게 합니다. 느리게 하기는 보내는 쪽이 신호를 알아듣고 따르는 프로그램이어야 쓸 수 있습니다. 이 문서는 아무것도 알리지 않고 쌓아 두는 길에서 출발해, 한 선택이 버린 것을 다음 선택이 메우는 순서로 다섯 가지 선택을 따라갑니다.</p>
+
+    <div class="box note">
+      <span class="tag">이 문서가 답하는 것</span>
+      <p>다 읽으면 Django 요청과 Celery 작업이 지나는 대기열을 차례로 짚고, 각 대기열이 넘칠 때 무슨 일이 일어나는지, 거기에 어떤 한도를 둘지를 위 세 가지 성질로 설명할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section id="concept">
+    <h2 class="sec"><span class="num">01</span>대기열과 배압</h2>
+    <p class="kicker">이후 모든 선택이 쓰는 말 정리</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어</span>
+      <p><strong>생산자</strong>(producer) = 일을 만들어 넘기는 쪽. <strong>소비자</strong>(consumer) = 그 일을 받아 처리하는 쪽. 웹 서버 앞에서는 사용자가 생산자이고, Celery 에서는 작업을 넣는 Django 코드가 생산자입니다. 한 구성 요소가 앞에서는 소비자, 뒤에서는 생산자이기도 합니다.</p>
+      <p><strong>브로커</strong> = Celery 작업을 넣어 두는 별도 서버(Redis, RabbitMQ). <strong>Celery 워커</strong> = 브로커에서 작업을 꺼내 실행하는 프로세스. <strong>gunicorn 워커</strong> = HTTP 요청을 받아 Django 코드를 실행하는 프로세스로, 기본인 동기(sync) 워커는 한 번에 요청 하나만 처리합니다.</p>
+      <p><strong>처리량</strong>(throughput) = 소비자가 1초에 끝내는 일의 수. <strong>대기열</strong>(queue) = 소비자가 아직 손대지 못한 일이 줄 서 있는 곳. <strong>지연</strong>(latency) = 일 하나가 들어와서 끝날 때까지 걸린 시간으로, 줄 서 있던 시간과 처리 시간을 더한 값입니다.</p>
+    </div>
+
+    <p>대기열의 길이와 머무는 시간 사이에는 간단한 관계가 있습니다. 일이 1초에 평균 λ(람다)개씩 들어오고, 일 하나가 평균 W초 머문다면, 대기열에는 평균 L개가 있습니다.</p>
+    <div class="diagram">L  =  λ  ×  W
+
+  평균 대기열 길이  =  1초에 들어오는 평균 수  ×  하나가 머무는 평균 시간</div>
+    <p>이것을 <strong>리틀의 법칙</strong>(Little's law)이라고 부릅니다. 모두 긴 시간에 걸친 평균이고, 들어오는 양과 나가는 양이 장기적으로 같은 상태에서 처리 순서와 상관없이 성립합니다. 이 상태에서는 들어오는 수가 곧 빠지는 수이므로, 평균 100개가 줄 서 있고 1초에 300개씩 빠진다면 일 하나는 평균 약 0.33초 머뭅니다.</p>
+    <p>들어오는 속도가 처리량보다 꾸준히 크면 이 "같은 상태"가 오지 않습니다. 대기열은 끝없이 자라고, 평균이라는 말도 의미를 잃습니다.</p>
+    <p><strong>배압</strong>이라는 이름은 배관에서 왔습니다. 관 끝이 좁으면 흐름을 거슬러 앞쪽으로 미는 압력이 생기는데, 이것이 배압입니다. 소프트웨어에서는 소비자가 넘친다는 사실이 생산자 쪽으로 거슬러 전해지는 것을 가리킵니다. 그 형태가 멈춤이든, 속도 신호든, 거절이든 마찬가지입니다.</p>
+  </section>
+
+  <!-- 02 -->
+  <section id="choice1">
+    <h2 class="sec"><span class="num">02</span>선택 ① 받는 대로 쌓아 둔다</h2>
+    <p class="kicker">신호를 보내지 않는 길</p>
+    <p>가장 쉬운 방법은 소비자 앞에 한도 없는 대기열을 두는 것입니다. 생산자는 아무 때나 넣고 곧장 돌아갑니다. 점심시간처럼 잠깐 몰렸다가 빠지는 요청이라면, 몰릴 때 쌓였던 일이 한가할 때 처리되므로 이것으로 충분합니다. 이렇게 잠깐 몰리는 것을 <strong>버스트</strong>(burst)라고 부르고, 몰림을 받아 두는 공간을 <strong>버퍼</strong>라고 부릅니다.</p>
+    <p>몰림이 계속되면 어떻게 될까요? Python <code>asyncio.Queue</code> 로 생산자가 소비자보다 두 배 빠른 상황을 3초 동안 만들어 봤습니다. 코드상으로는 생산자가 2밀리초마다 2건을 넣고 소비자가 2밀리초마다 1건을 꺼냅니다. <code>asyncio.sleep</code> 의 오차로 실제 속도는 그보다 느렸지만, 생산과 처리의 비율은 2:1 그대로입니다.</p>
+    <p class="code-label">실험 — 한도 없는 큐 (Python 3.12, 한 번 실행)</p>
+<pre><code>q = asyncio.Queue()                 <span class="c-com"># maxsize 를 주지 않으면 한도가 없다</span>
+<span class="c-kw">await</span> q.put(item)                   <span class="c-com"># 생산자: 언제나 바로 돌아온다</span>
+
+maxsize=무한: 생산 1588건, 처리 794건, 남은 큐 794건,
+              마지막 50건 평균 대기 1448ms, 생산자가 막힌 시간 0.00s</code></pre>
+    <p>생산자는 한 번도 막히지 않았고, 처리하지 못한 절반은 큐에 그대로 남았습니다. 생산이 두 배이므로 t초에 들어온 일은 2t초쯤에야 처리됩니다. 3초 시점에 처리된 일은 1.5초쯤 들어온 것이라 약 1.5초를 기다렸고, 실측 1,448ms 와 맞습니다. 이 상태가 1분 이어지면 그 시점에 처리되는 일은 30초를 기다린 것이고, 그때 막 들어온 일은 60초를 기다리게 됩니다. 줄 서서 기다리는 시간, 곧 <strong>대기 지연</strong>(queueing delay)이 몰림이 이어진 시간에 비례해 끝없이 늘어납니다.</p>
+    <p>메모리도 같은 속도로 자랍니다. 일 하나가 작아도 언젠가 메모리가 바닥나고, 리눅스에서는 커널이 메모리를 많이 쓰는 프로세스를 강제로 끝낼 수 있습니다(OOM killer, Out Of Memory). 그러면 메모리에 쌓여 있던 일이 한꺼번에 사라집니다.</p>
+
+    <div class="box danger">
+      <span class="tag">⚠️ 늦게 끝난 일은 쓸모가 없을 수 있다</span>
+      <p>사용자는 몇 초 안에 응답이 오지 않으면 새로 고치거나 떠납니다. 30분 뒤에 처리된 "장바구니 담기"는 아무도 기다리지 않는 결과입니다. 그런데 서버는 그 일을 끝까지 처리하느라 자원을 쓰고, 그동안 들어온 일까지 늦어집니다.</p>
+    </div>
+
+    <p>쌓아 두기가 늘 틀린 것은 아닙니다. 회원 가입 메일 발송처럼 늦어도 되고 잃으면 안 되는 일은 쌓아 두는 것이 맞는 답입니다. 이때도 대기열은 프로세스 메모리가 아니라 브로커처럼 따로 남는 곳에 두고, 길이를 재서 넘으면 알림이 오는 기준선을 둡니다(07장).</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">생산자를 멈추지 않는 단순함</p>
+        <ul><li>생산자는 넣고 바로 돌아간다</li><li>잠깐 몰리는 요청(버스트)은 흡수한다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">기다리는 시간과 메모리의 상한</p>
+        <ul><li>몰림이 이어지면 대기 지연이 끝없이 늘어난다</li><li>메모리가 바닥나면 쌓인 일이 한꺼번에 사라진다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 버퍼, 버스트, 대기 지연.</p>
+  </section>
+
+  <!-- 03 -->
+  <section id="choice2">
+    <h2 class="sec"><span class="num">03</span>선택 ② 대기열에 한도를 두고 보내는 쪽을 멈춘다</h2>
+    <p class="kicker">"기다리게 하기"</p>
+    <p>①이 버린 상한을 되찾는 가장 직접적인 방법은 대기열 크기에 한도를 두는 것입니다. 대기열이 차면 생산자는 자리가 날 때까지 멈춥니다. 이렇게 호출이 돌아오지 않고 멈춰 있는 것을 <strong>블로킹</strong>(blocking)이라고 부릅니다. 생산자가 멈춰 있는 시간이 곧 배압 신호입니다. 따로 메시지를 보내지 않아도, 생산자는 소비자가 꺼내 가는 속도로만 넣을 수 있게 됩니다.</p>
+    <p class="code-label">실험 — 한도 100인 큐 (같은 조건, 한 번 실행)</p>
+<pre><code>q = asyncio.Queue(maxsize=<span class="c-num">100</span>)
+<span class="c-kw">await</span> q.put(item)                   <span class="c-com"># 생산자: 큐가 차 있으면 여기서 기다린다</span>
+
+maxsize=100: 생산 922건, 처리 823건, 남은 큐 99건,
+             마지막 50건 평균 대기 379ms, 생산자가 막힌 시간 1.31s</code></pre>
+    <p>처리한 양은 ①과 비슷한데 생산은 절반 가까이로 줄었습니다. 생산자가 3초 중 1.31초를 멈춰 있었기 때문입니다. 대기 시간은 더 이상 자라지 않고 일정한 값에 머뭅니다. 이 큐는 먼저 들어온 것을 먼저 꺼내므로(FIFO), 맨 뒤에 선 일은 앞의 99건이 빠질 때까지 기다립니다. 실제 처리 속도가 1초에 약 274건이었으니 99 ÷ 274 ≈ 0.36초이고, 실측 379ms 와 맞습니다. FIFO 대기열에서는 <strong>대기열 한도 ÷ 처리량</strong>이 대기 시간의 상한이 됩니다.</p>
+
+    <h3>TCP 는 이 일을 늘 하고 있다</h3>
+    <p>네트워크에서는 이 방식이 프로토콜에 들어 있습니다. 받는 쪽 운영체제는 연결마다 <strong>수신 버퍼</strong>를 두고, 데이터를 받았다는 확인(ACK)을 보낼 때마다 "버퍼에 몇 바이트가 남았다"를 함께 알립니다. 이 값을 <strong>수신 창</strong>(receive window)이라고 부르고, 보내는 쪽은 창 크기만큼만 보냅니다. 받는 프로그램이 소켓에서 데이터를 읽어 가지(<code>recv()</code>) 않으면 창이 0이 되고, 보내는 쪽 운영체제도 자기 송신 버퍼가 차면 프로그램의 <code>send()</code> 를 멈춥니다. 이것을 <strong>흐름 제어</strong>(flow control)라고 부릅니다. 받는 쪽이 읽지 않는 연결로 실험해 보니, 1.8MB 를 보낸 뒤 <code>send()</code> 가 멈췄다가 받는 쪽이 1MB 를 읽어 가자 다시 움직였습니다. 프로그램끼리는 아무 신호도 주고받지 않았습니다.</p>
+
+    <h3>연결을 받는 대기열</h3>
+    <p>서버 프로그램이 새 연결을 받는 곳에도 한도 있는 대기열이 있습니다. 운영체제는 연결이 맺어졌지만 프로그램이 아직 가져가지(<code>accept()</code>) 않은 연결을 줄 세워 두는데, 그 길이를 <code>listen(backlog)</code> 의 <strong>backlog</strong> 로 정합니다. gunicorn 은 이 값을 2048 로 잡습니다(<code>--backlog</code> 기본값). 동기 워커가 모두 바쁘면 새 연결은 여기에 줄을 섭니다.</p>
+    <p class="code-label">실험 — backlog=2 이고 accept() 를 하지 않는 서버, 연결 시도 6번 (한 번 실행)</p>
+<pre><code>  연결 1: 연결됨 (0ms)
+  연결 2: 연결됨 (0ms)
+  연결 3: 연결됨 (0ms)
+  연결 4: TimeoutError (1001ms)
+  연결 5: TimeoutError (1010ms)
+  연결 6: TimeoutError (1007ms)</code></pre>
+    <p>backlog 를 2로 줬는데 커널이 세는 방식 때문에 세 개까지 맺어졌습니다. 대기열이 찬 뒤로는 커널이 새 연결 요청을 조용히 버렸고, 클라이언트는 응답을 기다리다 1초 타임아웃에 걸렸습니다. 거절당했다는 답조차 받지 못한 것입니다. 기다리게 하는 방식이 사람이나 외부 클라이언트를 만나면 이런 모양이 됩니다.</p>
+
+    <h3>멈춘 생산자가 치르는 값</h3>
+    <p>멈추는 것은 공짜가 아닙니다. 멈춘 생산자는 쥐고 있던 스레드와 연결, 메모리를 그대로 붙든 채 기다립니다. 그 생산자도 누군가의 소비자라면 그 앞의 대기열이 차기 시작하고, 멈춤은 사슬을 따라 위로 번집니다. 사슬 맨 앞이 사람이면 더 이상 멈출 곳이 없습니다. 사용자는 화면이 멈춘 채로 기다리다 새로 고침을 누르고, 같은 요청이 한 번 더 들어옵니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">대기 시간과 메모리의 상한</p>
+        <ul><li>FIFO 라면 대기 시간 ≤ 대기열 한도 ÷ 처리량</li><li>생산자가 소비자의 속도로 자동으로 맞춰진다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">생산자의 자유</p>
+        <ul><li>멈춘 생산자는 자원을 붙든 채 기다리고, 멈춤이 위로 번진다</li><li>오래 멈출 수 없는 생산자(사용자)에게는 기다리다 타임아웃이 날 뿐이다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 한도 있는 대기열(bounded queue), 블로킹, 수신 창과 흐름 제어, listen backlog.</p>
+  </section>
+
+  <!-- 04 -->
+  <section id="choice3">
+    <h2 class="sec"><span class="num">04</span>선택 ③ 보내는 쪽이 덜 보내게 한다</h2>
+    <p class="kicker">"느리게 하기"</p>
+    <p>②의 신호는 "멈춤" 하나뿐이었습니다. 생산자가 처음부터 소비자가 감당할 만큼만 보내면 멈출 일이 없습니다. 그러려면 소비자 쪽 사정을 생산자가 미리 알아야 합니다. 소비자가 "이만큼 더 달라"고 직접 요청하거나, 받는 쪽이 속도를 정해 두고 생산자에게 알리는 방법이 있습니다.</p>
+
+    <h3>소비자가 가져갈 만큼만 받는다</h3>
+    <p>생산자가 밀어 넣는(push) 대신 소비자가 당겨 가게(pull) 하면, 소비자는 처리할 수 있을 때만 다음 일을 가져갑니다. JVM 쪽 비동기 라이브러리들이 따르는 Reactive Streams 규약은 이것을 <code>request(n)</code> 으로 정해 두었습니다. 소비자가 "n개 더 받을 수 있다"고 알리면 생산자는 그 수를 넘겨 보내지 않습니다. TCP 의 수신 창도 같은 생각입니다.</p>
+    <p>Celery 워커도 브로커에서 작업을 당겨 옵니다. 하나씩 가져오면 매번 브로커를 오가야 하므로, 처리 중인 것 외에 몇 개를 미리 받아 둡니다. 그 수가 <code>worker_prefetch_multiplier</code>(기본 4) × 워커 동시 처리 수입니다. 실행 시각을 정해 둔 작업(<code>eta</code>·<code>countdown</code>)은 예외라, 워커가 바로 가져와 그 시각까지 메모리에 들고 있습니다. 재시도가 몰려 이런 작업이 많아지면 prefetch 한도와 상관없이 워커 메모리에 쌓일 수 있습니다.</p>
+    <p>여기서 눈여겨볼 점이 있습니다. 워커가 덜 가져간 작업은 사라지지 않고 브로커 큐에 남습니다. 배압은 대기열을 없애지 않고 생산자 쪽으로 옮길 뿐입니다. 브로커 큐에 한도가 없다면 ①의 문제가 거기서 그대로 일어납니다(07장).</p>
+
+    <h3>받는 쪽이 속도를 정해 둔다</h3>
+    <p>웹 서버처럼 요청을 당겨 올 수 없는 쪽은, 들어오는 속도를 재고 한도를 넘는 몫을 늦추거나 막습니다. 이것을 <strong>속도 제한</strong>(rate limit)이라고 부릅니다. nginx 의 <code>limit_req</code> 로 IP 주소 하나당 1초에 5건으로 제한한 뒤, 한 클라이언트가 20건을 동시에 보내 봤습니다.</p>
+    <p class="code-label">nginx 설정 (발췌)</p>
+<pre><code>limit_req_zone $binary_remote_addr zone=one:1m rate=5r/s;
+
+location = /drop    { limit_req zone=one; ... }                  <span class="c-com"># 대기열 없음</span>
+location = /wait    { limit_req zone=one burst=10; ... }         <span class="c-com"># 10건까지 줄 세움</span>
+location = /nodelay { limit_req zone=one burst=10 nodelay; ... } <span class="c-com"># 10건까지 바로 통과</span></code></pre>
+    <p class="code-label">실험 — 동시 20건 (nginx 1.30, 한 번 실행)</p>
+<pre><code>/drop     200:  1건  거절: 19건 [503]  200 중 가장 늦은 응답 0.00s
+/wait     200: 11건  거절:  9건 [503]  200 중 가장 늦은 응답 2.00s
+/nodelay  200: 11건  거절:  9건 [503]  200 중 가장 늦은 응답 0.00s</code></pre>
+    <p>503 은 서버가 지금 감당할 수 없다는 상태 코드로, 05장에서 다룹니다. nginx 는 "1초에 5건"을 "200밀리초에 1건"으로 잽니다. 그래서 대기열이 없는 <code>/drop</code> 에서는 같은 순간에 온 두 번째 요청부터 거절됐습니다. <code>burst=10</code> 은 02장의 버스트(잠깐 몰림)를 받아 줄, nginx 안에 둔 한도 10짜리 대기열입니다. <code>/wait</code> 에서는 첫 요청이 바로 통과하고 다음 10건이 줄을 서서 200밀리초 간격으로 흘러나갔고, 마지막 요청이 정확히 2초 뒤에 끝났습니다. 클라이언트 입장에서는 ②처럼 기다린 것이고, nginx 입장에서는 정한 속도로 천천히 처리한 것입니다. <code>nodelay</code> 는 줄 선 10건을 바로 처리하되 그 자리를 200밀리초에 하나씩만 다시 채웁니다. 셋 모두 대기열에 들지 못한 요청은 거절했습니다.</p>
+    <p>속도 제한에는 한계가 있습니다. 소비자가 지금 얼마나 바쁜지를 재는 것이 아니라 미리 정한 약속이라, 뒤쪽이 느려져도 한도는 따라 줄지 않습니다. 또 <code>$binary_remote_addr</code> 는 접속한 IP 주소라, 로드밸런서 뒤에 nginx 를 두면 모든 사용자가 로드밸런서의 IP 몇 개로 묶입니다. 이때는 실제 사용자 IP 를 헤더에서 꺼내도록 설정해야 합니다.</p>
+    <p>무엇보다 속도 제한은 보내는 쪽을 실제로 덜 보내게 하지는 못합니다. 위 실험에서 클라이언트는 20건을 그대로 보냈고, 결과는 줄 서서 기다리기(②) 아니면 거절(④)이었습니다. 보내는 쪽이 정말 덜 보내려면 받는 쪽 사정을 알려 줄 신호가 필요합니다.</p>
+
+    <h3>보내는 쪽에 언제 다시 오라고 알린다</h3>
+    <p>사람이 아닌 클라이언트에게는 속도를 늦추라고 말로 알릴 수 있습니다. HTTP 상태 코드 <strong>429 Too Many Requests</strong> 는 "이 클라이언트가 정해진 시간 안에 너무 많이 보냈다"는 뜻이고, 함께 보내는 <code>Retry-After</code> 헤더로 몇 초 뒤에 다시 오라고 알릴 수 있습니다. 규격상 이 헤더는 넣어도 되고 안 넣어도 되는 선택 사항입니다. 클라이언트는 그 시간 동안 연결을 놓고 다른 일을 하다가 다시 보냅니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">생산자를 붙잡지 않고 양을 맞춤</p>
+        <ul><li>보내는 쪽이 신호를 따르면, 기다리는 동안 자원을 놓을 수 있다</li><li>클라이언트마다 다른 속도를 알려 줄 수 있다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">생산자의 협조에 기대지 않는 확실함</p>
+        <ul><li>외부 클라이언트는 <code>Retry-After</code> 를 무시할 수 있다</li><li>들어오는 평균이 처리량보다 크면 줄이 차고, 넘친 몫은 결국 거절해야 한다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> pull 과 수요 신호(<code>request(n)</code>), prefetch, 속도 제한, burst, 429 와 <code>Retry-After</code>.</p>
+  </section>
+
+  <!-- 05 -->
+  <section id="choice4">
+    <h2 class="sec"><span class="num">05</span>선택 ④ 감당 못 할 몫은 빨리 거절한다</h2>
+    <p class="kicker">"버리기"</p>
+    <p>③은 보내는 쪽의 협조에 기댔습니다. 협조하지 않는 클라이언트도 있고, 협조해도 들어오는 평균이 처리량보다 크면 넘친 몫이 남습니다. ③의 nginx 실험에서도 일부 요청이 503 으로 거절됐습니다. 이것을 사고가 아니라 설계로 받아들이는 선택이 <strong>부하 차단</strong>(load shedding)입니다. 처리할 수 없는 몫을 받아 두지 않고 들어오는 순간 거절해, 받아 준 일을 제때 끝냅니다.</p>
+    <p>거절은 빨라야 합니다. 30초 기다리게 한 뒤 실패를 알려 주면 그동안 자원이 묶이고 클라이언트는 30초를 잃습니다. 곧바로 실패를 돌려주는 것을 <strong>빠른 실패</strong>(fail fast)라고 부릅니다.</p>
+    <p>데이터베이스 연결 풀로 세 가지 처리를 비교해 봤습니다. <strong>연결 풀</strong>은 DB 연결을 미리 몇 개 열어 두고 요청마다 빌려주는 장치입니다. 연결을 새로 맺는 데는 인증 같은 왕복이 필요해 비싸기 때문에 씁니다. 빌려줄 연결이 없으면 요청은 풀 앞에 줄을 섭니다. psycopg 3 의 <code>psycopg_pool</code> 에 연결을 2개만 두고 요청 8개를 동시에 보냈습니다. 각 요청은 연결을 1초씩 쥡니다.</p>
+    <p class="code-label">실험 — 연결 2개 풀에 동시 요청 8개 (psycopg_pool 3.3, PostgreSQL 17, 한 번 실행)</p>
+<pre><code>pool = ConnectionPool(dsn, min_size=<span class="c-num">2</span>, max_size=<span class="c-num">2</span>, ...)
+<span class="c-kw">with</span> pool.connection() <span class="c-kw">as</span> c:
+    c.execute(<span class="c-str">"SELECT pg_sleep(1)"</span>)
+
+timeout=30(기본), max_waiting=0(기본): {'ok': '8건 (최대 4.0s)'}
+timeout=1.5                         : {'ok': '4건 (최대 2.0s)', 'PoolTimeout': '4건 (최대 1.5s)'}
+max_waiting=2                       : {'TooManyRequests': '4건 (최대 0.0s)', 'ok': '4건 (최대 2.0s)'}</code></pre>
+    <ul>
+      <li><strong>기본값</strong>에서는 연결 수(2개)에 한도가 있어 나머지가 멈춰 기다립니다(②). 기다리는 줄에는 한도가 없고(<code>max_waiting=0</code>) 최대 30초까지 기다립니다. 8건이 모두 성공했지만 마지막 요청은 4초가 걸렸고, 요청이 더 많았다면 30초 뒤 <code>PoolTimeout</code> 이 났을 것입니다.</li>
+      <li><strong><code>timeout=1.5</code></strong> 는 기다리다 포기합니다. 1.5초 안에 연결을 얻지 못한 4건이 실패했습니다. 자원을 붙든 시간에 상한이 생겼습니다.</li>
+      <li><strong><code>max_waiting=2</code></strong> 는 줄에 이미 2건이 서 있으면 새 요청을 기다리게 하지 않고 바로 <code>TooManyRequests</code> 로 거절합니다. 4건이 0초 만에 실패했고, 그 대가로 나머지 4건은 최대 2초 안에 끝났습니다.</li>
+    </ul>
+    <p>HTTP 로 거절할 때는 이유에 맞는 상태 코드를 고릅니다. 특정 클라이언트가 너무 많이 보냈다면 429 를, 서버 전체가 지금 감당할 수 없다면 <strong>503 Service Unavailable</strong> 을 씁니다. nginx <code>limit_req</code> 는 기본으로 503 을 돌려주고, <code>limit_req_status 429;</code> 로 바꿀 수 있습니다. 무엇을 버릴지 고를 수 있다면 덜 중요한 요청부터 버립니다. 결제 요청과 추천 목록 요청이 한꺼번에 몰리면 추천 쪽을 먼저 거절하는 식입니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">받아 준 요청의 지연과 서버의 생존</p>
+        <ul><li>처리하는 요청은 정해진 시간 안에 끝난다</li><li>거절된 쪽도 기다리지 않고 바로 안다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">일부 요청의 성공</p>
+        <ul><li>거절당한 클라이언트는 대개 다시 보낸다</li><li>모두 곧바로 다시 보내면 들어오는 양이 오히려 늘어난다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 부하 차단, 빠른 실패, 연결 풀, 대기 시간 상한(timeout), 503 과 429 의 구분.</p>
+  </section>
+
+  <!-- 06 -->
+  <section id="choice5">
+    <h2 class="sec"><span class="num">06</span>선택 ⑤ 다시 보낼 때는 간격을 벌리고 흩는다</h2>
+    <p class="kicker">거절 뒤에 오는 것</p>
+    <p>④가 버린 것은 클라이언트 쪽에서 돌아옵니다. 서버가 잠깐 넘쳐 요청 100개를 거절했고, 클라이언트 100개가 모두 곧바로 다시 보낸다고 해 봅시다. 서버는 회복할 틈 없이 같은 100개를 다시 받고, 다시 거절하고, 다시 받습니다. 그동안 새 요청도 계속 들어오므로 서버가 받는 양은 원래보다 커집니다. 이렇게 재시도가 부하를 키우는 상황을 <strong>재시도 폭풍</strong>(retry storm)이라고 부릅니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 지수 백오프와 지터</span>
+      <p><strong>지수 백오프</strong>(exponential backoff) = 재시도할 때마다 기다리는 시간을 0.1초, 0.2초, 0.4초…처럼 두 배씩 늘리고, 일정 값을 넘지 않게 상한을 두는 방법. <strong>지터</strong>(jitter) = 그 기다리는 시간에 무작위를 섞는 것. 그중 0부터 그 시간 사이에서 무작위로 고르는 방식을 full jitter 라고 부릅니다.</p>
+    </div>
+
+    <p>지수 백오프만으로는 부족합니다. 클라이언트 100개가 같은 순간에 거절당했다면, 기다린 시간을 더해 모두 0.1초 뒤, 0.3초 뒤, 0.7초 뒤처럼 <strong>같은 시각</strong>에 다시 옵니다. 간격은 벌어졌지만 몰림은 그대로입니다. 클라이언트 100개가 5번씩 재시도할 때, 10밀리초 칸 하나에 재시도가 최대 몇 건 몰리는지 세어 봤습니다. 모든 재시도가 실패한다고 가정한 시뮬레이션입니다.</p>
+    <p class="code-label">시뮬레이션 — 클라이언트 100개, 기준 0.1초, 재시도 5번 (Python, 시드 1)</p>
+<pre><code>wait = min(CAP, BASE * <span class="c-num">2</span> ** n)          <span class="c-com"># 지수 백오프</span>
+wait = random.uniform(<span class="c-num">0</span>, wait)         <span class="c-com"># + full jitter</span>
+
+지수 백오프만:      10ms 칸 하나에 가장 많이 몰린 재시도 100건 (전체 500건)
+지수 백오프 + 지터: 10ms 칸 하나에 가장 많이 몰린 재시도 18건 (전체 500건)</code></pre>
+    <p>지터가 없으면 매번 100건이 한꺼번에 옵니다. 지터를 섞자 가장 붐빈 순간도 18건으로 줄었고, 시드를 1부터 50까지 바꿔 돌려도 14~25건 사이였습니다. 한꺼번에 받지 않으니 서버는 처리하며 회복할 수 있고, 실제로는 그 사이 성공하는 요청이 늘어 재시도 총량도 줄어듭니다.</p>
+    <p>재시도 자체도 들어오는 일입니다. 횟수에 상한이 없으면 실패가 길어질수록 재시도가 쌓입니다. 그래서 백오프에는 늘 최대 대기 시간과 최대 재시도 횟수를 함께 둡니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">서버가 회복할 시간</p>
+        <ul><li>재시도 간격이 점점 벌어진다</li><li>재시도가 같은 순간에 몰리지 않는다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">빠르고 예측 가능한 회복</p>
+        <ul><li>성공하기까지 걸리는 시간이 길어지고 매번 다르다</li></ul>
+      </div>
+    </div>
+
+    <p><strong>이 선택에서 생긴 개념:</strong> 재시도 폭풍, 지수 백오프, 지터, 재시도 횟수 상한.</p>
+  </section>
+
+  <!-- 07 -->
+  <section id="django">
+    <h2 class="sec"><span class="num">07</span>실무 — Django 와 Celery 의 대기열</h2>
+    <p class="kicker">앞의 선택들이 실제로 놓인 자리</p>
+
+    <h3>Django 요청 하나가 지나는 대기열</h3>
+    <p>nginx 뒤에 gunicorn 과 Django, PostgreSQL 을 둔 흔한 구성에서 요청 하나는 대기열 여러 개를 차례로 지납니다. 아래로 내려갈수록 요청 하나가 붙드는 자원이 많아집니다.</p>
+    <div class="diagram">사용자
+  │
+  ▼  nginx limit_req
+  │    넘치면: 바로 503 (또는 429)                       선택 ④
+  │            burst 를 주면 그만큼은 줄 세워 기다리게         선택 ②
+  │
+  ▼  listen backlog (gunicorn 기본 2048)
+  │    넘치면: TCP 로 붙었다면 nginx 는 proxy_connect_timeout(기본 60초)
+  │            까지 기다리다 504                                 선택 ②
+  │            유닉스 소켓으로 붙었다면 바로 502                     선택 ④
+  │
+  ▼  gunicorn 워커 (동기 워커는 한 번에 요청 하나)
+  │    시간 상한: 동기 워커가 요청 하나를 --timeout(기본 30초) 넘게 붙들면
+  │              워커를 강제로 끝내고 다시 띄운다(그 요청은 실패)
+  │
+  ▼  DB 연결 풀 (켰을 때만)
+  │    넘치면: timeout 까지 기다리거나, max_waiting 을 넘으면 바로 거절   선택 ②·④
+  │
+  ▼  PostgreSQL
+       넘치면: max_connections(기본 100)를 넘는 새 연결은 거절된다
+       시간 상한: statement_timeout (기본 0, 곧 무제한)</div>
+    <p>이 사슬에서 기억할 규칙은 셋입니다. 첫째, <strong>대기열마다 "여기까지"를 정해 둡니다.</strong> 넘으면 거절하는 한도든, 넘으면 알림이 오는 기준선이든, 정해 두지 않은 곳에 넘친 몫이 쌓여 ①의 문제가 생깁니다. 둘째, <strong>거절은 앞쪽에서 할수록 쌉니다.</strong> nginx 에서 거절한 요청은 Python 코드를 한 줄도 실행하지 않지만, DB 풀에서 거절한 요청은 이미 워커 하나를 차지하고 있었습니다. 셋째, <strong>대기열마다 길이를 잽니다.</strong> 어느 대기열이 차고 있는지 모르면 어디에 한도를 둘지도 정할 수 없습니다.</p>
+    <p>동기 워커 구성에서 실제로 차는 곳은 대개 backlog 입니다. 워커 4개가 요청을 0.1초씩 처리하면 1초에 40건이니, backlog 2048 이 가득 차면 맨 뒤 연결은 2048 ÷ 40 ≈ 51초를 기다립니다. 사용자가 기다려 줄 시간보다 훨씬 깁니다. 그래서 backlog 에도 "여기까지"를 정합니다. 사용자가 5초까지 기다려 준다면 40건 × 5초 = 200 정도가 맞는 길이입니다. 유닉스 소켓이면 backlog 를 그만큼 줄여 넘칠 때 바로 502 가 나게 하고, TCP 면 nginx 의 <code>proxy_connect_timeout</code> 도 그 시간으로 줄입니다. 실제로 걸리는 한도는 gunicorn 의 backlog 와 커널 설정 <code>somaxconn</code> 중 작은 값입니다.</p>
+
+    <h3>연결 풀은 워커 종류에 따라 다르게 잡는다</h3>
+    <p>Django 5.1 부터는 psycopg 3 를 쓸 때 <code>OPTIONS</code> 의 <code>"pool"</code> 로 연결 풀을 켤 수 있고, 켜지 않으면 풀이 없습니다. 풀을 켜면 <code>CONN_MAX_AGE</code>(요청이 끝난 뒤에도 연결을 열어 두는 시간)는 0 이어야 합니다. 연결 수명은 풀이 관리하므로, 둘을 함께 켜면 Django 가 설정 오류를 냅니다. 풀은 프로세스마다 하나씩 생깁니다.</p>
+    <p>워커 종류가 풀 크기를 정합니다. 기본 동기 워커는 한 번에 요청 하나만 처리하므로 프로세스 하나가 동시에 쓰는 연결도 하나입니다. 이때 풀에는 줄이 생기지 않고, 연결을 재사용하는 이득만 남습니다. 그런데 <code>"pool": True</code> 로만 켜면 <code>psycopg_pool</code> 기본값(<code>min_size=4</code>)대로 프로세스마다 연결 4개를 열어 둡니다. 동기 워커라면 <code>min_size</code> 와 <code>max_size</code> 를 둘 다 1로 잡습니다. <code>max_size</code> 만 1로 주면 <code>min_size</code> 기본값 4보다 작아 설정 오류가 납니다.</p>
+    <p>스레드 워커(<code>gthread</code>)나 ASGI 처럼 한 프로세스가 요청 여러 개를 동시에 처리할 때 풀 크기와 줄의 한도가 의미를 갖습니다. 크기는 리틀의 법칙으로 어림합니다. 이 프로세스가 1초에 요청 100건을 받고, 요청 하나가 연결을 평균 20밀리초 쥔다면, 동시에 쓰이는 연결은 평균 100 × 0.02 = 2개입니다. 여기서 "쥐는 시간"은 쿼리 시간이 아닙니다. Django 는 요청의 첫 쿼리에서 연결을 빌려 요청이 끝날 때 돌려주므로, 쿼리 뒤에 외부 API 를 1초 기다리는 뷰라면 연결을 1초 넘게 쥡니다. 그런 뷰에 1초 100건이 오면 필요한 연결은 2개가 아니라 100개 가까이 됩니다. 순간 몰림을 생각해 그 두 배쯤을 <code>max_size</code> 로 잡는 식입니다. 이 숫자는 계산을 보여 주는 예시이고, 실제 값은 측정한 요청 수와, 첫 쿼리부터 요청이 끝날 때까지의 시간으로 정합니다. 그 시간이 길면 풀을 키우기보다 느린 외부 호출을 요청 밖(Celery 작업)으로 빼는 편이 낫습니다.</p>
+<pre><code>DATABASES = {
+    <span class="c-str">"default"</span>: {
+        <span class="c-str">"ENGINE"</span>: <span class="c-str">"django.db.backends.postgresql"</span>,
+        <span class="c-com"># ...</span>
+        <span class="c-str">"OPTIONS"</span>: {
+            <span class="c-str">"pool"</span>: {
+                <span class="c-str">"min_size"</span>: <span class="c-num">2</span>,
+                <span class="c-str">"max_size"</span>: <span class="c-num">4</span>,
+                <span class="c-str">"timeout"</span>: <span class="c-num">5</span>,       <span class="c-com"># 기본 30초. 사용자가 기다릴 수 있는 시간보다 짧게</span>
+                <span class="c-str">"max_waiting"</span>: <span class="c-num">8</span>,   <span class="c-com"># 기본 0(무제한). 줄에 이만큼 서 있으면 바로 거절</span>
+            },
+        },
+    },
+}</code></pre>
+    <p>어느 쪽이든 전체 연결 수의 합이 PostgreSQL 이 받아 주는 수를 넘으면 안 됩니다. Celery 워커도 Django 프로세스라 연결을 엽니다. PostgreSQL 은 <code>max_connections</code> 가운데 관리자용 몇 개(<code>superuser_reserved_connections</code> 기본 3, PostgreSQL 16 부터는 <code>reserved_connections</code> 도, 기본 0)를 일반 접속에 내주지 않습니다.</p>
+    <div class="diagram">웹 프로세스 수 × 프로세스당 연결
+  + Celery 프로세스 수 × 프로세스당 연결
+  + 관리 명령 · 모니터링 같은 기타 접속
+  ≤  max_connections − superuser_reserved_connections − reserved_connections</div>
+
+    <h3>Celery 큐가 넘칠 때</h3>
+    <p>도입부의 질문으로 돌아가 봅시다. 워커가 1초에 10건을 처리하는데 작업이 20건씩 들어오면, 남는 10건은 브로커 큐에 쌓입니다. 워커는 prefetch 한도만큼만 가져가므로(③) 워커 메모리는 대체로 지켜지지만, 브로커 큐는 1분에 600건씩 늘어납니다. 큐가 먼저 들어온 것부터 꺼낸다면, 1분 뒤 막 들어온 작업은 앞의 600건이 빠지는 60초를 기다립니다.</p>
+    <p>"얼마나 쌓여도 되나"의 답은 작업의 성질에 따라 갈립니다. 넣는 쪽(웹 요청)은 멈추면 안 되므로, 남는 질문은 늦어도 되는지와 잃어도 되는지입니다.</p>
+    <ul>
+      <li><strong>늦으면 쓸모없고 잃어도 되는 작업</strong>(몇 분 지나면 의미 없는 실시간 알림 같은 것)은 기한을 붙여 버립니다. <code>apply_async(..., expires=60)</code> 처럼 <code>expires</code> 를 주면 기한이 지난 작업은 실행되지 않습니다. RabbitMQ 를 쓰면 이 기한이 메시지 만료 시간으로 전달돼 브로커가 큐에서 버리고, 워커가 이미 받아 둔 작업이면 워커가 실행하지 않고 취소 상태(<code>REVOKED</code>)로 표시합니다. Redis 브로커에는 이런 만료가 없어서 워커가 받아 온 뒤에 <code>REVOKED</code> 로 처리합니다. 쌓인 작업 중 쓸모없어진 것을 처리하느라 자원을 쓰지 않게 됩니다. ④처럼 버리는 것이지만, 들어오는 순간이 아니라 줄에 선 뒤에 버리므로 넣는 쪽은 모릅니다.</li>
+      <li><strong>늦어도 되지만 잃으면 안 되는 작업</strong>(회원 가입 메일 같은 것)은 쌓아 둡니다(①). 이 큐에 거절 한도를 걸면 잃으면 안 되는 작업을 잃으므로, 길이는 거절 기준이 아니라 알림 기준선으로 씁니다. 허용할 대기 시간이 10분이고 처리량이 1초에 10건이면, FIFO 기준으로 기준선은 600초 × 10건 = 6,000건입니다. 이 선을 넘으면 알림을 받고 워커를 늘립니다. 쌓아 두기만으로 "잃지 않음"이 보장되지는 않습니다. Celery 는 기본으로 작업을 실행하기 직전에 브로커에 받았다고 알려(ack) 메시지를 지우므로, 실행 중에 워커가 죽으면 그 작업은 사라집니다. 이런 작업은 <code>task_acks_late=True</code> 와 <code>task_reject_on_worker_lost=True</code> 로 실행이 끝난 뒤에 알리게 하고(작업이 예외나 시간 초과로 끝나도 "끝난" 것이라 메시지는 지워지므로, 그런 실패는 재시도를 걸고 재시도를 다 쓴 작업은 따로 기록해 둡니다), 그러면 같은 작업이 두 번 실행될 수 있으니 두 번 실행돼도 결과가 같게 만듭니다. 또 특정 입력이 매번 워커를 죽이는 작업이면 죽을 때마다 큐로 돌아와 끝없이 다시 실행되고, 이 경로에는 <code>max_retries</code> 도 걸리지 않습니다. 그래서 이 설정은 전역이 아니라 필요한 작업에만 켜고, 브로커 쪽에서 전달 횟수에 한도를 둡니다. RabbitMQ 의 quorum 큐는 <code>delivery-limit</code> 을 넘은 메시지를 따로 모아 두는 큐(dead-letter 큐)로 보낼 수 있습니다. 브로커도 재시작해도 큐가 남도록 영속화를 켭니다(RabbitMQ 는 durable 큐와 영속 메시지, Redis 는 AOF 같은 디스크 기록).</li>
+      <li><strong>늦으면 안 되고 잃어도 안 되는 작업</strong>(사용자가 버튼을 눌러 요청하고 결과를 기다리는 보고서 생성 같은 것)은 오래 쌓아 둘 수도, 조용히 버릴 수도 없습니다. 남는 길은 넣을 때 거절하고 사용자에게 "지금은 요청이 많다"고 알려 다시 요청하게 하는 것입니다(④). 거절은 앱이 넣기 전에 큐 길이를 재서 할 수도 있고, 브로커에 맡길 수도 있습니다. RabbitMQ 는 큐에 길이 한도(<code>max-length</code>)를 둘 수 있는데, 기본 동작은 가장 오래된 메시지를 앞에서부터 버리는 것이고, <code>overflow</code> 를 <code>reject-publish</code> 로 바꾸면 새로 들어오는 메시지를 버립니다. 이때 생산자가 실패를 알려면 발행 확인(publisher confirm)을 켜야 합니다. Celery 는 기본으로 꺼져 있어(<code>broker_transport_options={"confirm_publish": True}</code> 로 켬), 그대로 두면 새 작업이 조용히 사라집니다.</li>
+    </ul>
+    <p>작업에 <code>rate_limit="10/s"</code> 를 주면 실행 속도를 늦출 수 있지만(③), 이 한도는 워커 인스턴스마다 따로 걸립니다. 워커 4대가 있으면 전체로는 1초에 40건까지 실행됩니다.</p>
+
+    <h3>외부 API 를 부르는 작업의 재시도</h3>
+    <p>외부 API 를 부르는 Celery 작업은 상대 서버가 넘쳤을 때 ⑤의 클라이언트가 됩니다.</p>
+    <p class="code-label">❌ 같은 간격으로 끝없이</p>
+<pre><code><span class="c-kw">while</span> <span class="c-kw">True</span>:
+    <span class="c-kw">try</span>:
+        <span class="c-kw">return</span> call_api(payload)
+    <span class="c-kw">except</span> RequestException:
+        time.sleep(<span class="c-num">1</span>)</code></pre>
+    <p>워커 수만큼의 클라이언트가 1초마다 같은 순간에 몰려오고, 상대가 회복하지 않으면 워커가 영영 묶입니다.</p>
+    <p class="code-label">✅ 백오프 + 지터 + 상한</p>
+<pre><code>@shared_task(
+    autoretry_for=(RequestException,),
+    retry_backoff=<span class="c-kw">True</span>,
+    max_retries=<span class="c-num">5</span>,
+)
+<span class="c-kw">def</span> <span class="c-fn">sync_partner</span>(payload):
+    resp = requests.get(URL, params=payload, timeout=<span class="c-num">5</span>)   <span class="c-com"># timeout 이 없으면 영원히 기다린다</span>
+    <span class="c-kw">if</span> resp.status_code == <span class="c-num">429</span> <span class="c-kw">or</span> resp.status_code &gt;= <span class="c-num">500</span>:
+        resp.raise_for_status()                 <span class="c-com"># HTTPError → 재시도</span>
+    <span class="c-kw">if</span> resp.status_code &gt;= <span class="c-num">400</span>:
+        <span class="c-kw">raise</span> PartnerRejected(resp.status_code)  <span class="c-com"># 직접 만든 예외. RequestException 이 아니라 재시도 없이 실패</span>
+    <span class="c-kw">return</span> resp.json()</code></pre>
+    <p>requests 는 기본 타임아웃이 없어, 상대가 응답 없이 멈추면 예외 없이 끝없이 기다리고 재시도도 일어나지 않습니다. 호출마다 <code>timeout=</code> 을 줍니다. 예제는 GET 이라 다시 보내도 안전하지만, Celery 재시도는 HTTP 메서드를 가리지 않습니다. 결제나 메시지 발송 같은 POST 는 상대가 처리를 마치고 응답만 늦어도 타임아웃이 나고, 그러면 같은 요청을 다시 보내 결제나 메시지가 두 번 생깁니다. 그래서 이런 재시도는 같은 요청을 여러 번 보내도 결과가 같은 호출에만 겁니다. POST 라면 상대가 중복을 걸러 낼 수 있게 요청마다 고유한 키(흔히 <code>Idempotency-Key</code> 헤더)를 함께 보낼 때만 겁니다. 이 키는 작업을 넣을 때 한 번 만들어 인자로 넘기고, 재시도에서도 같은 키를 보냅니다. 작업 함수 안에서 새로 만들면 재시도마다 키가 바뀌어 상대가 중복을 알아보지 못합니다. 또 <code>raise_for_status()</code> 는 400·404 같은 요청 자체의 잘못도 예외로 만들어 똑같이 재시도하게 합니다. 다시 보내도 결과가 같은 이런 응답은 재시도 대상에서 뺍니다. 429 와 5xx 만 재시도할 예외로 내고, 나머지 4xx 는 재시도하지 않되 실패로는 남깁니다. 그냥 반환하면 작업이 성공으로 끝나 처리되지 않은 요청이 기록 없이 사라집니다. <code>RequestException</code> 이 아닌 예외를 내거나, 그 예외를 <code>dont_autoretry_for</code> 에 넣으면 작업이 바로 실패로 끝납니다.</p>
+    <p>기다리는 시간의 상한은 1초, 2초, 4초…로 늘고 <code>retry_backoff_max</code>(기본 600초)에서 멈춥니다. <code>retry_jitter</code> 가 기본으로 켜져 있어 실제로는 0초와 그 값 사이에서 고르는데, 정수 초 단위로만 고르므로 첫 재시도는 0초 아니면 1초입니다. 재시도는 실행 시각을 정한 새 작업으로 보내지고, 워커는 그 작업을 메모리에 들고 있되 실행 자리는 비워 두므로 그동안 다른 작업을 처리합니다.</p>
+    <p>requests 로 직접 재시도할 때는 기본값을 알아 둡니다. requests 는 기본으로 재시도하지 않으므로 <code>HTTPAdapter(max_retries=Retry(...))</code> 로 urllib3 의 <code>Retry</code> 를 붙여 켭니다. <code>Retry</code> 는 기본으로 POST 처럼 멱등이 아닌(여러 번 보내면 결과가 달라질 수 있는) 메서드는 요청을 보낸 뒤 실패하면(응답을 받았든, 응답을 읽다 끊겼든) 재시도하지 않고, 연결을 맺지 못했을 때만 재시도합니다. 413·429·503 응답에 <code>Retry-After</code> 가 있으면 그만큼 기다리는데(<code>respect_retry_after_header=True</code>), <code>Retry-After</code> 가 없는 503 을 재시도하려면 <code>status_forcelist</code> 에 넣어야 합니다. 지수 백오프를 켜는 <code>backoff_factor</code> 와 지터를 더하는 <code>backoff_jitter</code> 는 둘 다 기본값이 0이라 따로 줘야 합니다.</p>
+    <p>Celery 작업 안에서는 두 재시도를 겹쳐 쓰지 않습니다. urllib3 의 <code>Retry</code> 는 <code>Retry-After</code> 와 백오프 시간만큼 그 자리에서 잠들기 때문에, 워커가 실행 자리를 쥔 채 기다립니다(②). 또 <code>Retry</code> 의 횟수 기본값(<code>total</code>)이 10이라, 다 쓰고 난 예외를 Celery 가 다시 재시도하면 시도 횟수가 곱해집니다. 작업 안에서는 Celery 재시도 하나만 쓰고, <code>Retry-After</code> 를 따르려면 응답 헤더를 읽어 <code>self.retry(countdown=...)</code> 로 넘깁니다. <code>self</code> 를 받으려면 <code>@shared_task(bind=True)</code> 로 선언하고, <code>Retry-After</code> 는 초 대신 HTTP 날짜로 올 수도 있어 초로 바꿔 넣습니다. urllib3 의 <code>Retry</code> 는 관리 명령이나 스크립트처럼 그 자리에서 기다려도 되는 곳에 씁니다.</p>
+  </section>
+
+  <!-- 08 -->
+  <section id="cheatsheet">
+    <h2 class="sec"><span class="num">08</span>한 장 요약 치트시트</h2>
+    <div class="tldr">
+      <span class="tag">배압이란</span>
+      <p><strong>받는 쪽이 감당하지 못한다는 사실을 보내는 쪽에 되돌려 알려, 보내는 쪽이 그에 맞춰 움직이게 만드는 장치입니다.</strong> 알리지 않고 쌓아 두면 몰림이 이어지는 동안 대기 시간과 메모리가 끝없이 늘어납니다. 알리는 방법은 셋입니다. 보내는 쪽을 자원을 쥔 채 멈추게 하거나(기다리게), 정한 속도에 맞춰 덜 보내게 하거나(느리게), 감당 못 할 몫을 거절합니다(버리기). 배압은 버티는 장치이고, 꾸준한 초과는 처리량을 늘리거나 일을 줄여야 끝납니다.</p>
+    </div>
+    <div class="tldr">
+      <span class="tag">셋 중 무엇을 고르나</span>
+      <p><strong>보내는 쪽을 멈출 수 있는가, 늦게 처리한 결과도 쓸모가 있는가, 잃어도 되는 일인가로 고릅니다.</strong> 한 프로세스 안이나 한 연결로 이어져 자원을 쥔 채 멈춰도 되는 생산자는 기다리게 하고, 멈추되 자원은 놓아야 하는 프로그램 클라이언트에는 속도를 알려 덜 보내게 합니다. 사람이 기다리는 요청처럼 오래 멈출 수 없고 늦으면 쓸모없지만 잃으면 안 되는 일은 앞단에서 빨리 거절하고 알리고, 늦으면 쓸모없고 잃어도 되는 작업은 기한을 붙여 버리고, 늦어도 되지만 잃으면 안 되는 일은 따로 남는 큐에 쌓아 두고 길이를 잽니다. 거절당한 쪽은 백오프와 지터로 간격을 벌리고 흩어 다시 옵니다.</p>
+    </div>
+
+    <h3>시스템별로 고르기</h3>
+    <p>세 성질을 "멈출 수 있나 · 늦어도 되나 · 잃어도 되나" 순서로 적었습니다. 멈출 수 있다면 자원을 쥔 채 멈춰도 되는지까지 적었습니다.</p>
+    <table>
+      <thead><tr><th>받는 쪽에 들어오는 일</th><th>성질</th><th>고를 길</th></tr></thead>
+      <tbody>
+        <tr><td>사용자 HTTP 요청</td><td>오래 멈출 수 없다 · 늦으면 쓸모없다 · 잃으면 안 된다</td><td>앞단에서 빨리 거절하고 알려(④) 사용자가 다시 보내게, 짧은 timeout</td></tr>
+        <tr><td>한 프로세스 안의 큐, 스트림처럼 한 연결로 이어진 생산자</td><td>자원을 쥔 채 멈춰도 된다 · 조금 늦어도 된다 · 잃으면 안 된다</td><td>한도 있는 대기열로 기다리게(②)</td></tr>
+        <tr><td>메일 발송 같은 Celery 작업</td><td>넣는 쪽은 멈출 수 없다 · 늦어도 된다 · 잃으면 안 된다</td><td>브로커에 쌓고(①) 길이 기준선을 넘으면 알림과 워커 증설</td></tr>
+        <tr><td>실시간 알림 같은 Celery 작업</td><td>넣는 쪽은 멈출 수 없다 · 늦으면 쓸모없다 · 잃어도 된다</td><td><code>expires</code> 로 기한 지난 것 버리기(④와 같지만 넣는 쪽은 모름)</td></tr>
+        <tr><td>사용자가 결과를 기다리는 보고서 같은 Celery 작업</td><td>넣는 쪽은 멈출 수 없다 · 늦으면 안 된다 · 잃으면 안 된다</td><td>넣을 때 거절하고 알려(④) 다시 요청하게</td></tr>
+        <tr><td>요청마다 따로 보내는, 신호를 따르는 프로그램 클라이언트(다른 서비스의 HTTP 호출 등)</td><td>멈출 수 있지만 자원은 놓아야 한다 · 조금 늦어도 된다 · 잃으면 안 된다</td><td>429 와 <code>Retry-After</code> 로 덜 보내게(③)</td></tr>
+      </tbody>
+    </table>
+    <p>반대로 우리가 보내는 쪽일 때는 상대의 신호를 따릅니다. 외부 API 가 <code>Retry-After</code> 를 주면 그 시간 뒤에 다시 보내고(Celery 작업이라면 실행 자리를 놓은 채로, ③), <code>Retry-After</code> 없이 거절당하면 백오프 + 지터 + 횟수 상한으로 다시 보냅니다(⑤).</p>
+
+    <h3>흐름</h3>
+    <table>
+      <thead><tr><th>선택</th><th>우선한 것 / 버린 것</th><th>생긴 개념</th></tr></thead>
+      <tbody>
+        <tr><td>① 받는 대로 쌓아 둔다</td><td>생산자를 멈추지 않는 단순함 / 대기 시간·메모리 상한</td><td>버퍼, 버스트, 대기 지연</td></tr>
+        <tr><td>② 한도를 두고 생산자를 멈춘다</td><td>대기 시간·메모리 상한 / 생산자의 자유, 멈춤의 전파</td><td>bounded queue, 블로킹, 흐름 제어, listen backlog</td></tr>
+        <tr><td>③ 생산자가 덜 보내게 한다</td><td>생산자를 붙잡지 않음 / 협조에 기대지 않는 확실함</td><td>pull, prefetch, 속도 제한, burst, 429 · <code>Retry-After</code></td></tr>
+        <tr><td>④ 빨리 거절한다</td><td>받아 준 요청의 지연, 서버 생존 / 일부 요청의 성공</td><td>부하 차단, 빠른 실패, 연결 풀, timeout, 503</td></tr>
+        <tr><td>⑤ 재시도를 벌리고 흩는다</td><td>서버가 회복할 시간 / 빠르고 예측 가능한 회복</td><td>재시도 폭풍, 지수 백오프, 지터, 재시도 상한</td></tr>
+      </tbody>
+    </table>
+
+    <h3>기억할 것</h3>
+    <table>
+      <thead><tr><th>기억할 것</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>리틀의 법칙</td><td>평균 대기열 길이 = 들어오는 속도 × 평균 머무는 시간. FIFO 라면 대기 시간 상한은 대기열 한도 ÷ 처리량</td></tr>
+        <tr><td>대기열의 위치</td><td>배압은 대기열을 없애지 않고 생산자 쪽으로 옮긴다. 옮겨 간 곳에도 한도를 두고 길이를 잰다</td></tr>
+        <tr><td>거절은 앞에서</td><td>nginx <code>limit_req</code> 는 Python 코드 전에 거절한다. 기본 503, <code>limit_req_status</code> 로 429</td></tr>
+        <tr><td>DB 연결</td><td>동기 워커는 프로세스당 연결 1개. <code>"pool": True</code> 만 켜면 프로세스마다 4개를 열므로 동기 워커는 <code>min_size</code>·<code>max_size</code> 를 1로. 풀의 <code>timeout</code>·<code>max_waiting</code> 은 동시 처리 워커에서 의미가 있다. 웹과 Celery 의 연결 합이 <code>max_connections</code> 를 넘지 않게</td></tr>
+        <tr><td>재시도</td><td>지수 백오프 + 지터 + 최대 횟수. Celery 는 <code>autoretry_for</code> 와 <code>retry_backoff=True</code>, requests 는 <code>Retry</code> 를 붙여야 재시도한다. Celery 작업 안에서는 Celery 재시도 하나만, 그리고 멱등한 호출만</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="wrap">
+  <h3>더 읽어보기 (출처)</h3>
+  <ul>
+    <li>Wikipedia — <a href="https://en.wikipedia.org/wiki/Little%27s_law">Little's law</a> (L = λW 는 장기 평균 사이의 관계이고 처리 순서와 무관하게 성립)</li>
+    <li>Python 문서 — <a href="https://docs.python.org/3/library/asyncio-queue.html">asyncio.Queue</a> (<code>maxsize</code> 가 0 이하면 무제한, 차 있으면 <code>put()</code> 이 기다림)</li>
+    <li>IETF — <a href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293 TCP</a> (수신 창과 흐름 제어) · <a href="https://www.rfc-editor.org/rfc/rfc6585#section-4">RFC 6585 §4</a> (429 Too Many Requests, <code>Retry-After</code> 는 선택) · <a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4">RFC 9110 §15.6.4</a> (503 Service Unavailable) · <a href="https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3">§10.2.3</a> (<code>Retry-After</code>)</li>
+    <li>Linux man-pages — <a href="https://man7.org/linux/man-pages/man2/listen.2.html">listen(2)</a> (backlog 는 accept 대기 연결의 길이, 차면 요청을 무시할 수 있음)</li>
+    <li>Gunicorn 문서 — <a href="https://docs.gunicorn.org/en/stable/settings.html">Settings</a> (<code>backlog</code> 2048, 동기 워커, <code>timeout</code> 30초)</li>
+    <li>Reactive Streams — <a href="https://github.com/reactive-streams/reactive-streams-jvm/blob/master/README.md">Specification</a> (<code>Subscription.request(n)</code> 으로 받을 수를 알림)</li>
+    <li>Celery 문서 — <a href="https://docs.celeryq.dev/en/stable/userguide/optimizing.html#prefetch-limits">Prefetch Limits</a> (<code>worker_prefetch_multiplier</code> × 동시 처리 수) · <a href="https://docs.celeryq.dev/en/stable/userguide/calling.html">Calling Tasks</a> (<code>eta</code>·<code>countdown</code> 작업은 워커 메모리에 머묾, <code>expires</code> 가 지나면 <code>REVOKED</code>) · <a href="https://docs.celeryq.dev/en/stable/userguide/tasks.html">Tasks</a> (자동 재시도의 <code>retry_backoff</code>·<code>retry_backoff_max</code> 600·<code>retry_jitter</code>, <code>rate_limit</code> 은 워커 인스턴스마다)</li>
+    <li>RabbitMQ 문서 — <a href="https://www.rabbitmq.com/docs/maxlength">Queue Length Limit</a> (기본은 앞에서부터 버림, <code>overflow</code> 의 <code>reject-publish</code> 는 publisher confirm 이 켜져 있을 때만 생산자에게 알림)</li>
+    <li>nginx 문서 — <a href="https://nginx.org/en/docs/http/ngx_http_limit_req_module.html">ngx_http_limit_req_module</a> (<code>rate</code>, <code>burst</code>, <code>nodelay</code>, 기본 503 과 <code>limit_req_status</code>) · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_connect_timeout">proxy_connect_timeout</a> (기본 60초)</li>
+    <li>psycopg 문서 — <a href="https://www.psycopg.org/psycopg3/docs/api/pool.html">psycopg_pool API</a> (<code>min_size</code> 4, <code>timeout</code> 30초, <code>max_waiting</code> 0 은 무제한, <code>PoolTimeout</code>, <code>TooManyRequests</code>)</li>
+    <li>Django 문서 — <a href="https://docs.djangoproject.com/en/stable/ref/databases/#connection-pool">Connection pool</a> (5.1 부터, <code>OPTIONS["pool"]</code>, psycopg 3 필요) · Django 소스 <a href="https://github.com/django/django/blob/main/django/db/backends/postgresql/base.py">postgresql/base.py</a> (풀은 <code>CONN_MAX_AGE</code> 0 필요, 프로세스마다 별칭별 풀)</li>
+    <li>PostgreSQL 17 문서 — <a href="https://www.postgresql.org/docs/17/runtime-config-connection.html">Connections and Authentication</a> (<code>max_connections</code> 100, <code>superuser_reserved_connections</code> 3) · <a href="https://www.postgresql.org/docs/17/runtime-config-client.html">Client Connection Defaults</a> (<code>statement_timeout</code> 기본 0)</li>
+    <li>urllib3 문서 — <a href="https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html#urllib3.util.Retry">Retry</a> (허용 메서드, <code>backoff_factor</code>·<code>backoff_jitter</code> 기본 0, <code>Retry-After</code> 를 따르는 413·429·503) · requests 소스 <a href="https://github.com/psf/requests/blob/main/src/requests/adapters.py">adapters.py</a> (기본 재시도 0)</li>
+    <li>Marc Brooker, AWS Architecture Blog — <a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">Exponential Backoff And Jitter</a> (지수 백오프만으로는 몰림이 남고, full jitter 로 흩는다)</li>
+    <li>로컬 재현 — Docker 리눅스(커널 6.12), Python 3.12, nginx 1.30, PostgreSQL 17.12, psycopg_pool 3.3.4, Celery 5.7.0, gunicorn 27.0.1, urllib3 2.8.0, requests, Django 6.1 (본문의 "실험"과 기본값 전부, 기본값은 설치한 패키지의 소스로 확인)</li>
+  </ul>
+  <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+</footer>
+
+<!-- TOC 현재 위치 하이라이트 -->
+<script>
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      const a = map.get(e.target.id);
+      if (a && e.isIntersecting) {
+        links.forEach(l => { l.style.color = ''; l.style.fontWeight = ''; });
+        a.style.color = 'var(--accent)';
+        a.style.fontWeight = '700';
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>

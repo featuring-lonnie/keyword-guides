@@ -748,7 +748,7 @@ write(fd, buf, 100)
     <p class="code-label">✅ 목록에 필요한 칼럼만</p>
 <pre><code>posts = Post.objects.order_by(<span class="c-str">"-id"</span>).defer(<span class="c-str">"body"</span>)[:<span class="c-num">50</span>]</code></pre>
     <p>본문이 행 안에 그대로 있거나 압축만 되어 행 안에 남았다면, <code>defer()</code> 해도 같은 테이블 페이지를 읽습니다. 이때 줄어드는 것은 DB 에서 앱으로 보내는 데이터뿐입니다.</p>
-    <p>두 쿼리를 1절의 방법으로 비교하면 <code>BUFFERS</code> 가 같게 나옵니다. TOAST 의 본문은 결과를 보낼 때 읽는데, 기본 <code>EXPLAIN ANALYZE</code> 는 결과를 보내지 않으므로 이 읽기를 세지 않습니다. PostgreSQL 17 부터는 <code>SERIALIZE</code> 옵션을 붙이면 이 읽기까지 <code>Buffers</code> 에 잡힙니다.</p>
+    <p>두 쿼리를 1절의 방법으로 비교하면 <code>BUFFERS</code> 가 같게 나옵니다. TOAST 의 본문은 결과를 보낼 때 읽는데, 기본 <code>EXPLAIN ANALYZE</code> 는 결과를 보내지 않으므로 이 읽기를 세지 않습니다. PostgreSQL 17 부터는 <code>SERIALIZE</code> 옵션을 붙이면 이 읽기까지 <code>Buffers</code> 에 잡힙니다. Django 5.2 이상에서는 <code>.explain(analyze=True, buffers=True, serialize="text")</code> 처럼 문자열로 넘깁니다(<code>True</code> 를 넘기면 오류가 납니다).</p>
 
     <h3>3. 기본 키 모양이 인덱스 페이지에 흔적을 남긴다</h3>
     <p>기본 키 인덱스의 리프 페이지는 키 순서대로 늘어서 있습니다. 새 키가 어디에 들어가는지에 따라 건드리는 페이지 수가 크게 달라집니다. 아래 표의 <strong>채움률</strong>은 리프 페이지가 평균적으로 몇 % 차 있는지입니다. 행 50만 개짜리 테이블 세 개를 만들고, 체크포인트 직후(dirty page 가 0인 시점) 1만 건을 더 넣은 뒤 버퍼 풀에서 dirty 상태인 인덱스 페이지 수를 셌습니다.</p>
