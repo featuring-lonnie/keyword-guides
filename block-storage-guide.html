@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<title>블록 스토리지(Block Storage) — 주니어 개발자를 위한 안내서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-soft: #161b22;
+    --bg-card: #1a2029;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --text-dim: #9aa7b4;
+    --text-faint: #6b7683;
+    --accent: #58a6ff;
+    --accent-2: #7ee787;
+    --cmd: #ff9e64;
+    --qry: #79c0ff;
+    --warn: #f0b429;
+    --danger: #f47067;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    --maxw: 860px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f6f8fa;
+      --bg-card: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --text-dim: #57606a;
+      --text-faint: #8c959f;
+      --accent: #0969da;
+      --accent-2: #1a7f37;
+      --cmd: #bc4c00;
+      --qry: #0550ae;
+      --warn: #9a6700;
+      --danger: #cf222e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.7;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 22px; }
+
+  header.hero {
+    padding: 72px 0 48px;
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(1200px 400px at 50% -50%, rgba(88,166,255,0.10), transparent);
+  }
+  .eyebrow {
+    font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 18px;
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  .lede { font-size: 19px; color: var(--text-dim); max-width: 680px; margin: 0; }
+  .quote-hero {
+    margin: 22px 0 0; padding: 12px 18px; border-left: 3px solid var(--accent);
+    background: var(--bg-soft); border-radius: 0 8px 8px 0; font-size: 16px; color: var(--text-dim);
+  }
+  .quote-hero strong { color: var(--text); }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; }
+  .pill {
+    font-size: 13px; padding: 6px 13px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft); color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  nav.toc {
+    margin: 34px 0; padding: 22px 24px; background: var(--bg-soft);
+    border: 1px solid var(--border); border-radius: 14px;
+  }
+  nav.toc h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); margin: 0 0 14px; }
+  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; }
+  @media (max-width: 640px) { nav.toc ol { columns: 1; } }
+  nav.toc li { margin: 5px 0; break-inside: avoid; }
+  nav.toc a { color: var(--text); text-decoration: none; font-size: 15px; }
+  nav.toc a:hover { color: var(--accent); }
+
+  main { padding: 10px 0 80px; }
+  section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+  section:last-child { border-bottom: none; }
+  h2.sec {
+    font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -0.02em;
+    margin: 0 0 6px; scroll-margin-top: 20px;
+  }
+  h2.sec .num {
+    display: inline-block; font-family: var(--mono); font-size: 15px; color: var(--accent);
+    background: rgba(88,166,255,0.12); border-radius: 8px; padding: 2px 10px; margin-right: 12px;
+    vertical-align: middle; font-weight: 600;
+  }
+  h3 { font-size: 20px; font-weight: 700; margin: 30px 0 10px; letter-spacing: -0.01em; }
+  h4 { font-size: 16px; font-weight: 700; margin: 22px 0 8px; color: var(--text); }
+  p { margin: 12px 0; }
+  strong { color: var(--text); font-weight: 700; }
+  a { color: var(--accent); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 7px 0; }
+
+  code {
+    font-family: var(--mono); font-size: 0.86em;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    padding: 1.5px 6px; border-radius: 6px; color: var(--accent-2);
+  }
+  pre {
+    background: #0b0e13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; overflow-x: auto; margin: 16px 0; position: relative;
+    font-size: 14px; line-height: 1.6;
+  }
+  @media (prefers-color-scheme: light) { pre { background: #f6f8fa; } }
+  pre code { background: none; border: none; padding: 0; color: var(--text); font-size: 14px; }
+  .c-kw { color: #ff7b72; } .c-fn { color: #d2a8ff; } .c-str { color: #a5d6ff; }
+  .c-com { color: var(--text-faint); font-style: italic; } .c-num { color: #79c0ff; }
+  .c-ok { color: var(--accent-2); } .c-bad { color: var(--danger); }
+  @media (prefers-color-scheme: light) {
+    .c-kw { color: #cf222e; } .c-fn { color: #8250df; } .c-str { color: #0a3069; } .c-num { color: #0550ae; }
+  }
+  .code-label {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-faint); margin: 18px 0 -8px;
+  }
+
+  .box {
+    margin: 20px 0; padding: 16px 20px; border-radius: 12px;
+    border: 1px solid var(--border); border-left-width: 4px; background: var(--bg-card);
+  }
+  .box .tag { font-weight: 700; font-size: 14px; display: block; margin-bottom: 4px; }
+  .box p:first-of-type { margin-top: 4px; }
+  .box p:last-child { margin-bottom: 0; }
+  .box.tip { border-left-color: var(--accent-2); }
+  .box.tip .tag { color: var(--accent-2); }
+  .box.warn { border-left-color: var(--warn); }
+  .box.warn .tag { color: var(--warn); }
+  .box.danger { border-left-color: var(--danger); }
+  .box.danger .tag { color: var(--danger); }
+  .box.note { border-left-color: var(--accent); }
+  .box.note .tag { color: var(--accent); }
+  .box.analogy { border-left-color: #d2a8ff; }
+  .box.analogy .tag { color: #d2a8ff; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  @media (max-width: 640px) { .split { grid-template-columns: 1fr; } }
+  .split .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; background: var(--bg-card); }
+  .split .card.cmd { border-top: 3px solid var(--cmd); }
+  .split .card.qry { border-top: 3px solid var(--qry); }
+  .split .card h4 { margin-top: 0; font-size: 18px; }
+  .split .card.cmd h4 { color: var(--cmd); }
+  .split .card.qry h4 { color: var(--qry); }
+  .split .card ul { padding-left: 18px; margin: 8px 0 0; font-size: 15px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  tr:last-child td { border-bottom: none; }
+
+  .diagram {
+    font-family: var(--mono); font-size: 13px; line-height: 1.5; white-space: pre;
+    background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; overflow-x: auto; color: var(--text-dim); margin: 18px 0;
+  }
+  .kicker { color: var(--text-dim); font-size: 15px; margin: 2px 0 18px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 22px 0; }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: 1fr; } }
+  .stat {
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--bg-card);
+  }
+  .stat .big { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+  .stat .lbl { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  .ladder { counter-reset: step; margin: 20px 0; padding: 0; list-style: none; }
+  .ladder li {
+    position: relative; padding: 14px 18px 14px 60px; margin: 12px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .ladder li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 16px; top: 14px; width: 30px; height: 30px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .ladder li strong { display: block; margin-bottom: 3px; }
+
+  .timeline { margin: 20px 0; padding: 0; list-style: none; }
+  .timeline li {
+    position: relative; padding: 12px 18px 12px 110px; margin: 10px 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card);
+  }
+  .timeline li .yr {
+    position: absolute; left: 16px; top: 14px;
+    font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent);
+  }
+  .timeline li strong { display: block; margin-bottom: 2px; }
+  .timeline li span.desc { font-size: 15px; color: var(--text-dim); }
+  @media (max-width: 640px) {
+    .timeline li { padding-left: 18px; padding-top: 38px; }
+  }
+
+  footer { padding: 40px 0 60px; color: var(--text-faint); font-size: 14px; }
+  footer h3 { color: var(--text-dim); font-size: 15px; }
+  footer a { color: var(--text-dim); }
+  footer ul { padding-left: 20px; }
+
+  .tldr {
+    background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(126,231,135,0.06));
+    border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin: 24px 0;
+  }
+  .tldr .tag { color: var(--accent); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+  .tldr p { margin: 8px 0 0; font-size: 16px; }
+
+  /* ===== 모바일 대응 (mobile) ===== */
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    header.hero { padding: 48px 0 34px; }
+    h1 { font-size: clamp(25px, 7.2vw, 34px); }
+    .lede { font-size: 17px; }
+    .quote-hero { font-size: 15px; padding: 11px 15px; }
+    .pill { font-size: 12px; padding: 5px 11px; }
+    main { padding: 6px 0 56px; }
+    section { padding: 26px 0; }
+    h2.sec { font-size: clamp(21px, 5.6vw, 26px); }
+    h2.sec .num { font-size: 13px; padding: 2px 8px; margin-right: 9px; }
+    h3 { font-size: 18px; }
+
+    /* 긴 식별자(innodb_flush_log_at_trx_commit 등)가 표·문단을 밀어내지 않도록 */
+    /* 긴 토큰은 code 안에만 있으므로 줄바꿈 허용은 code로 한정한다.
+       셀 전체에 걸면 'PostgreSQL'이 글자 단위로 쪼개진다. */
+    code { overflow-wrap: anywhere; }
+    th, td { padding: 9px 10px; font-size: 14px; }
+    th { font-size: 12px; }
+    td code, th code { font-size: 0.82em; }
+
+    pre { padding: 14px 15px; }
+    pre, pre code { font-size: 13px; }
+    .diagram { font-size: 11px; padding: 15px; line-height: 1.45; }
+    .box { padding: 14px 16px; }
+    .tldr { padding: 17px 18px; }
+    .tldr p { font-size: 15px; }
+    .stat .big { font-size: 23px; }
+    .ladder li { padding: 13px 15px 13px 52px; }
+    .ladder li::before { left: 13px; top: 13px; width: 27px; height: 27px; font-size: 14px; }
+    nav.toc { padding: 18px 18px; margin: 26px 0; }
+    footer { padding: 30px 0 48px; }
+
+    /* index.html 카드 */
+    a.card { padding: 17px 18px; }
+    a.card h3 { font-size: 19px; }
+    a.card .date { margin-left: 0; width: 100%; order: 3; }
+    a.card .desc, a.card .quote { font-size: 14px; }
+  }
+
+  /* ===== 목록 back-link ===== */
+  .backlink {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 14px; font-weight: 500; text-decoration: none;
+    color: var(--text-dim); margin-bottom: 20px;
+    padding: 5px 12px 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-soft);
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .backlink:hover { color: var(--accent); border-color: var(--accent); }
+  footer .backlink { margin: 26px 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+    <div class="eyebrow">금주의 키워드 · 주니어 개발자용</div>
+    <h1>블록 스토리지(Block Storage)<br>저장소는 번호, 경로, 키 중 무엇으로 부를까</h1>
+    <p class="lede">100MB 파일에서 1바이트를 고쳤습니다. 블록 스토리지에는 20KB 가 쓰였고, 객체 저장소에는 100MB 를 통째로 다시 올렸습니다. 이번에는 같은 블록 볼륨을 두 서버가 동시에 쓰게 했더니, 한쪽이 저장한 파일 세 개가 통째로 사라졌습니다. 셋 다 "파일을 저장하는 곳"인데 왜 이렇게 다를까요?</p>
+    <p class="quote-hero">💬 <strong>"파일 시스템과 저장장치는 서로 다르고, 파일 스토리지와 객체 저장소 또한 다른 개념입니다"</strong></p>
+    <div class="meta-row">
+      <span class="pill">☕ 읽는 데 ~41분</span>
+      <span class="pill">🧭 우선한 것 · 버린 것 · 생긴 개념</span>
+      <span class="pill">🔬 ext4 · NBD · NFS · S3 API 로 직접 재 봄</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============ TOC ============ -->
+<div class="wrap">
+  <nav class="toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#intro">1바이트를 고쳤을 뿐인데</a></li>
+      <li><a href="#concept">장치, 파일 시스템, 세 가지 창구</a></li>
+      <li><a href="#choice1">선택 ① 장치는 번호만 내민다</a></li>
+      <li><a href="#choice2">선택 ② 이름은 파일 시스템이 붙인다</a></li>
+      <li><a href="#choice3">선택 ③ 장치를 네트워크 너머로 뗀다</a></li>
+      <li><a href="#choice4">선택 ④ 장부를 스토리지 서버로 옮긴다</a></li>
+      <li><a href="#choice5">선택 ⑤ 고쳐 쓰기를 포기한다</a></li>
+      <li><a href="#layers">세 창구는 서로의 위에 얹힌다</a></li>
+      <li><a href="#practice">실무 — 고르는 법과 Django 에서 걸리는 곳</a></li>
+      <li><a href="#cheatsheet">한 장 요약 치트시트</a></li>
+    </ol>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- 00 -->
+  <section id="intro">
+    <h2 class="sec"><span class="num">00</span>1바이트를 고쳤을 뿐인데</h2>
+    <p class="kicker">같은 일을 시켜 보면 차이가 보인다</p>
+    <p>100MB 파일 하나를 세 종류의 저장소에 넣고, 한가운데 1바이트를 고친 다음 파일 이름을 바꿨습니다. 그때 저장소로 얼마나 오갔는지 잰 결과입니다.</p>
+    <p class="code-label">실측 — 100MB 파일, 리눅스 컨테이너 안에서</p>
+    <table>
+      <thead><tr><th>저장소</th><th>1바이트 고치기</th><th>이름 바꾸기</th></tr></thead>
+      <tbody>
+        <tr><td><strong>블록 스토리지</strong><br>(네트워크 블록 장치 + ext4)</td><td>20KB 쓰기</td><td>24KB 쓰기</td></tr>
+        <tr><td><strong>파일 스토리지</strong><br>(NFS 4.1)</td><td>4KB 읽기 1번, 4KB 쓰기 1번</td><td><code>RENAME</code> 요청 1번 (232바이트)</td></tr>
+        <tr><td><strong>객체 저장소</strong><br>(S3 API)</td><td>100MB 전체를 다시 올리기<br>(<code>PUT</code> 한 번 기준)</td><td>복사본 100MB 를 새로 만들고 원본 삭제</td></tr>
+      </tbody>
+    </table>
+    <p>객체 저장소가 느리게 만들어져서 생긴 차이가 아닙니다. S3 의 일반 버킷에는 "이 객체의 50,000,000번째 바이트만 바꿔 줘"라는 요청 자체가 없습니다. 반대로 블록 스토리지에는 "파일 이름을 바꿔 줘"라는 요청이 없습니다. 그런데도 표에서 이름이 바뀐 것은 다른 누군가가 그 일을 대신했기 때문입니다. 그 "누군가"가 <strong>파일 시스템</strong>입니다.</p>
+    <p>짧은 답부터 적으면 이렇습니다. 세 저장소는 <strong>쓰는 쪽에 내미는 창구가 다릅니다.</strong> 블록 스토리지는 번호로, 파일 스토리지는 경로로, 객체 저장소는 키로 데이터를 부르게 합니다. 무엇으로 부르느냐에 따라 "어떤 이름이 어디에 있는지"를 적은 장부를 누가 갖는지가 정해지고, 거기서 할 수 있는 일과 없는 일이 갈립니다.</p>
+
+    <div class="box note">
+      <span class="tag">이 문서가 답하는 것</span>
+      <p>디스크와 파일 시스템은 어디서 갈라지나. 블록 스토리지는 왜 보통 서버 한 대에만 연결하나. 파일 스토리지는 그 제한을 어떻게 풀었고 무엇을 내줬나. 객체 저장소는 왜 파일의 일부를 고치지 못하나. 다 읽으면 DB 는 EBS 에, 업로드 이미지는 S3 에 두는 이유를 설명하고, Django 저장소를 로컬 디스크에서 S3 로 바꿀 때 깨질 코드를 미리 찾을 수 있습니다.</p>
+    </div>
+    <p>이야기는 앞 단계가 남긴 불편을 다음 단계가 푸는 순서로 이어집니다. 제품이 나온 순서와는 다릅니다. 예를 들어 S3(2006년)는 EBS(2008년)보다 먼저 나왔습니다.</p>
+  </section>
+
+  <!-- 01 -->
+  <section id="concept">
+    <h2 class="sec"><span class="num">01</span>장치, 파일 시스템, 세 가지 창구</h2>
+    <p class="kicker">섞어 쓰기 쉬운 말부터 떼어 놓기</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 저장장치와 파일 시스템</span>
+      <p><strong>저장장치</strong> = 데이터를 실제로 보관하는 물건. SSD, 하드디스크가 여기에 들어갑니다. 운영체제에는 같은 크기 칸이 번호 순서로 늘어선 <strong>블록 장치</strong>(block device)로 보입니다. 리눅스에서는 <code>/dev/nvme0n1</code> 같은 이름이 붙습니다.</p>
+      <p><strong>파일 시스템</strong> = 그 칸들 위에 파일 이름, 폴더, 크기, 권한을 만들어 내는 소프트웨어와, 그것이 장치에 적어 두는 기록 형식. ext4, XFS(리눅스), APFS(맥), NTFS(윈도우)가 있습니다.</p>
+    </div>
+
+    <p>SSD 를 새로 사면 <strong>포맷</strong>을 하는데, 빈 칸뿐인 장치에 파일 시스템의 첫 장부를 적는 일입니다. 같은 SSD 를 ext4 로도 NTFS 로도 포맷할 수 있으니, 장치와 파일 시스템은 따로 고르는 별개의 층입니다. 포맷한 장치를 <code>/mnt/data</code> 같은 폴더에 연결해 파일로 쓰기 시작하는 일은 <strong>마운트</strong>(mount)라고 합니다.</p>
+    <p>이 문서에서 <strong>장부</strong>는 "어떤 이름의 파일이 몇 번 칸들에 들어 있고, 어느 칸이 비어 있는지"를 적은 기록을 가리킵니다. 정식 명칭은 파일 시스템 메타데이터입니다.</p>
+
+    <p>"블록 · 파일 · 객체"는 네트워크로 빌려 쓰는 스토리지를 나눌 때 쓰는 말입니다. 나누는 기준은 쓰는 쪽이 무엇으로 데이터를 부르느냐입니다.</p>
+    <table>
+      <thead><tr><th>종류 (예)</th><th>부르는 말</th><th>장부를 관리하는 쪽</th></tr></thead>
+      <tbody>
+        <tr><td><strong>블록 스토리지</strong><br>AWS EBS, iSCSI</td><td>번호<br>"2066번 블록 읽기"</td><td>연결해서 쓰는 서버 (그 서버의 파일 시스템)</td></tr>
+        <tr><td><strong>파일 스토리지</strong><br>AWS EFS, NFS</td><td>경로<br>"<code>/notes/hello.txt</code> 열기"</td><td>스토리지 서버</td></tr>
+        <tr><td><strong>객체 저장소</strong><br>AWS S3</td><td>키<br>"<code>notes/hello.txt</code> 객체 받기"</td><td>저장소 서비스 (폴더 없이 키 목록만)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box warn">
+      <span class="tag">⚠️ 이름이 비슷한 두 가지</span>
+      <p><strong>파일 시스템</strong>과 <strong>파일 스토리지</strong>는 다릅니다. 파일 시스템은 칸들을 파일로 바꿔 주는 소프트웨어이고, 파일 스토리지는 이미 파일 시스템까지 갖춘 서버가 "파일"을 네트워크로 빌려주는 서비스입니다. 블록 스토리지를 빌리면 파일 시스템은 내가 올리고, 파일 스토리지를 빌리면 올라간 채로 받습니다.</p>
+    </div>
+
+    <div class="box analogy">
+      <span class="tag">📦 비유</span>
+      <p>블록 스토리지는 번호 붙은 빈 사물함 줄입니다. 무엇을 어디 넣었는지는 빌린 사람이 자기 수첩에 적습니다. 파일 스토리지는 서류실입니다. 폴더 이름을 대면 직원이 찾아 주고, 같은 서류를 여러 사람이 볼 수 있습니다. 객체 저장소는 물건을 통째로 맡기고 보관표를 받는 창고입니다. 맡긴 상자 안의 한 장만 바꿔 달라고는 할 수 없고, 새 상자를 다시 맡깁니다.</p>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="choice1">
+    <h2 class="sec"><span class="num">02</span>선택 ① 장치는 번호만 내민다</h2>
+    <p class="kicker">"100번 칸에 써 줘"가 할 수 있는 말의 전부</p>
+    <p>초기 하드디스크는 자기 구조를 그대로 드러냈습니다. 운영체제가 "몇 번 원통의, 몇 번 헤드로, 몇 번째 섹터"라고 세 숫자를 대야 했습니다. 이 방식에서는 디스크의 모양이 바뀌면 소프트웨어도 알아야 하고, 원통이나 헤드가 없는 장치에는 맞지 않습니다.</p>
+    <p>그래서 장치는 안쪽 구조를 숨기고 <strong>0번부터 이어지는 번호 하나</strong>만 내밀게 됐습니다. 이 번호를 <strong>LBA</strong>(logical block address, 논리 블록 주소)라고 부릅니다. 실제로 어느 자리에 쓸지는 장치가 알아서 정합니다.</p>
+
+    <div class="box note">
+      <span class="tag">📎 용어: 블록 (block)</span>
+      <p><strong>블록</strong> = 번호를 붙여 한 번에 읽고 쓰는 고정 크기 칸. 장치의 블록은 흔히 512바이트나 4KB 이고 <strong>섹터</strong>라고도 부릅니다. 파일 시스템은 이 칸을 몇 개씩 묶어 더 큰 단위로 쓰는데, 그것도 블록이라고 부릅니다(ext4 는 보통 4KB). 이 문서에서 헷갈릴 만한 곳에는 크기를 함께 적습니다.</p>
+    </div>
+
+    <p>파일로 흉내 낸 64MB 짜리 블록 장치를 만들어 직접 말을 걸어 봤습니다. 리눅스의 loop 장치는 파일 하나를 디스크처럼 보이게 해 줍니다.</p>
+    <p class="code-label">실측 — 포맷하지 않은 블록 장치에 번호로 쓰고 읽기 (출력 발췌)</p>
+<pre><code>$ lsblk -o NAME,SIZE,FSTYPE /dev/loop0
+NAME  SIZE FSTYPE
+loop0  64M                          <span class="c-com">← 크기는 있는데 파일 시스템은 없다</span>
+
+$ printf 'HELLO' | dd of=/dev/loop0 bs=512 seek=100 conv=notrunc    <span class="c-com"># 100번 칸에 쓰기</span>
+$ dd if=/dev/loop0 bs=512 skip=100 count=1 | xxd | head -1          <span class="c-com"># 100번 칸 읽기</span>
+00000000: 4845 4c4c 4f00 0000 0000 0000 0000 0000  HELLO...........
+
+$ mount /dev/loop0 /mnt/a
+mount: /mnt/a: wrong fs type, bad option, bad superblock on /dev/loop0 ...</code></pre>
+    <p>쓰고 읽는 데는 문제가 없습니다. 하지만 마운트는 실패합니다. 장치에는 파일도 폴더도 없고, 방금 쓴 <code>HELLO</code> 가 무엇인지, 누구 것인지, 몇 바이트짜리인지 장치는 모릅니다. 100번 칸의 512바이트에 어떤 값이 들어 있다는 것만 압니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">단순하고 어디에나 맞는 약속</p>
+        <ul><li>"N번 읽기, N번 쓰기"면 되므로 하드디스크든 SSD 든 같은 방식으로 쓴다</li><li>장치가 속을 바꿔도 위쪽 소프트웨어는 그대로다</li><li>필요한 칸만 골라 고칠 수 있다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">데이터의 의미</p>
+        <ul><li>이름, 크기, 주인이 없다</li><li>어느 칸이 쓰는 중이고 어느 칸이 비었는지 쓰는 쪽이 기억해야 한다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> LBA, 섹터, 블록 장치.</p>
+  </section>
+
+  <!-- 03 -->
+  <section id="choice2">
+    <h2 class="sec"><span class="num">03</span>선택 ② 이름은 파일 시스템이 붙인다</h2>
+    <p class="kicker">번호만 아는 장치 위에 장부를 적는다</p>
+    <p>사람도 프로그램도 "2066번 칸"을 외우며 일할 수는 없습니다. 프로그램 두 개가 같은 장치를 쓰면 서로의 칸을 덮어쓰기도 합니다. 그래서 운영체제 안에 장부를 맡는 층을 두었습니다. 같은 장치를 포맷하고 파일 하나를 만든 뒤, 그 파일이 실제로 몇 번 블록에 있는지 물어봤습니다.</p>
+    <p class="code-label">실측 — 파일 이름에서 블록 번호까지 (출력 발췌)</p>
+<pre><code>$ mkfs.ext4 -b 4096 /dev/loop0 &amp;&amp; mount /dev/loop0 /mnt/a
+$ mkdir /mnt/a/notes
+$ echo 'block storage knows only numbers' &gt; /mnt/a/notes/hello.txt
+$ sync                              <span class="c-com">← 메모리에 있던 내용을 장치로 내린다</span>
+
+$ ls -i /mnt/a/notes
+13 hello.txt                        <span class="c-com">← 이 이름은 13번 inode 를 가리킨다</span>
+$ filefrag -v /mnt/a/notes/hello.txt
+ ext:  logical_offset:  physical_offset:  length:
+   0:     0..    0:      2066..  2066:       1:     <span class="c-com">← 내용은 4KB 블록 2066번에</span>
+
+$ dd if=/dev/loop0 bs=4096 skip=2066 count=1 | xxd | head -2  <span class="c-com"># 장치에서 바로 읽기</span>
+00000000: 626c 6f63 6b20 7374 6f72 6167 6520 6b6e  block storage kn
+00000010: 6f77 7320 6f6e 6c79 206e 756d 6265 7273  ows only numbers</code></pre>
+    <p>장치에서 2066번 블록을 바로 읽으니 파일 내용이 나옵니다. 하지만 그 블록 어디에도 <code>hello.txt</code> 라는 글자는 없습니다. 이름은 장부에 따로 있습니다. ext4 의 장부는 크게 네 가지로 이루어집니다.</p>
+    <table>
+      <thead><tr><th>장부</th><th>적는 것</th></tr></thead>
+      <tbody>
+        <tr><td><strong>디렉터리</strong></td><td>이름 → inode 번호 (<code>hello.txt</code> → 13)</td></tr>
+        <tr><td><strong>inode</strong></td><td>파일의 크기, 권한, 시각, 내용이 든 블록 번호 (13 → 2066번 블록, 33바이트)</td></tr>
+        <tr><td><strong>비트맵</strong></td><td>어느 블록과 inode 가 쓰는 중이고 어느 것이 비었는지</td></tr>
+        <tr><td><strong>저널</strong></td><td>장부를 고치기 전에 먼저 적어 두는 변경 기록. 도중에 전원이 나가도 장부가 반쯤 고쳐진 채 남지 않게 한다</td></tr>
+      </tbody>
+    </table>
+    <div class="diagram">open("/mnt/a/notes/hello.txt")                 ← 프로그램
+  │ 경로
+  ▼
+"hello.txt" → inode 13 → 4KB 블록 2066번        ← 파일 시스템의 장부
+  │ 번호
+  ▼
+512바이트 칸 16528 ~ 16535번                    ← 블록 장치</div>
+
+    <p>이 구조를 알면 00장 표의 첫 줄이 풀립니다. 1바이트를 고치면 내용이 든 4KB 블록 하나가 다시 쓰이고, 수정 시각이 바뀐 inode 와 저널 기록이 더해져 20KB 가 됩니다. 이름을 바꾸면 디렉터리 같은 장부만 고치면 되니 파일이 100MB 여도 24KB 로 끝납니다. 실제로 이름을 바꾼 뒤에 다시 확인해도 내용은 2066번 블록에 그대로 있었습니다.</p>
+
+    <div class="box warn">
+      <span class="tag">⚠️ 파일 삭제는 내용 지우기가 아니다</span>
+      <p>이어서 파일을 <code>rm</code> 으로 지우고 2066번 블록을 다시 읽었더니, <code>block storage knows only numbers</code> 가 그대로 나왔습니다. <code>rm</code> 은 장부에서 이름을 빼고 그 블록을 "비었음"으로 표시할 뿐입니다. 다른 파일이 그 칸을 쓰거나 장치가 빈 칸을 정리하기 전까지는 남아 있을 수 있습니다. 디스크를 넘기거나 버릴 때 파일 삭제만으로 부족한 이유입니다.</p>
+    </div>
+
+    <p>파일 시스템은 빠르게 동작하려고 장부의 일부를 <strong>메모리에 올려 두고</strong> 씁니다. 매번 장치에서 장부를 다시 읽지 않고, 고친 내용도 모아 두었다가 내려 씁니다. 장치를 혼자 쓴다고 믿기 때문에 할 수 있는 일입니다. 이 믿음이 다음 장에서 문제를 만듭니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">이름으로 쓰는 편함과 속도</p>
+        <ul><li>프로그램은 블록 번호를 몰라도 된다</li><li>파일의 일부 수정, 뒤에 덧붙이기, 이름 바꾸기가 모두 싸다</li><li>장부를 메모리에 두어 빠르다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">여럿이 함께 쓸 가능성</p>
+        <ul><li>장부의 주인은 운영체제 하나다. 다른 서버가 같은 장치를 고치면 알아챌 방법이 없다</li><li>장치가 꽂힌 서버를 거쳐야만 파일을 쓸 수 있다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 포맷, 마운트, 디렉터리, inode, 저널.</p>
+  </section>
+
+  <!-- 04 -->
+  <section id="choice3">
+    <h2 class="sec"><span class="num">04</span>선택 ③ 장치를 네트워크 너머로 뗀다</h2>
+    <p class="kicker">여기서부터가 "블록 스토리지 서비스"</p>
+    <p>디스크가 서버 안에 꽂혀 있으면 둘의 운명이 묶입니다. 서버가 고장 나면 멀쩡한 디스크의 데이터까지 꺼내기 어렵고, 용량이 모자라면 서버를 열어야 합니다. 클라우드처럼 서버를 수시로 만들고 지우는 곳에서는 더 곤란합니다.</p>
+    <p>장치의 약속이 "N번 읽기, N번 쓰기"뿐이라는 점이 여기서 빛을 봅니다. 요청이 이렇게 단순하면 <strong>그대로 네트워크로 보내면 됩니다.</strong> 디스크용 명령(SCSI)을 TCP 에 실어 보내는 표준이 <strong>iSCSI</strong> 이고, 리눅스에는 더 간단한 <strong>NBD</strong>(network block device)가 있습니다. NBD 로 한쪽 프로그램이 가진 256MB 파일을 다른 쪽에 디스크로 내줘 봤습니다.</p>
+    <p class="code-label">실측 — 네트워크로 받은 블록 장치 (출력 발췌)</p>
+<pre><code>$ nbd-client -N vol 127.0.0.1 /dev/nbd0
+Connected /dev/nbd0
+$ lsblk -o NAME,SIZE,TYPE /dev/nbd0
+NAME  SIZE TYPE
+nbd0  256M disk                     <span class="c-com">← 쓰는 쪽에는 그냥 디스크로 보인다</span>
+$ mkfs.ext4 /dev/nbd0 &amp;&amp; mount /dev/nbd0 /mnt/n     <span class="c-com"># 포맷과 마운트도 똑같다</span></code></pre>
+    <p>ext4 는 자기 아래의 장치가 네트워크 너머에 있다는 것을 모릅니다. AWS 의 <strong>EBS</strong>(Elastic Block Store)도 쓰는 쪽에서 보면 같습니다. 서버(EC2)에 연결하면 <code>/dev/nvme1n1</code> 같은 NVMe 디스크로 나타나고, 새로 만든 볼륨은 02장의 장치처럼 파일 시스템이 없는 날것입니다. 이렇게 떼어 빌려주는 장치 하나를 <strong>볼륨</strong>(volume)이라고 부릅니다.</p>
+    <p>볼륨은 서버와 수명이 다릅니다. 서버를 지워도 볼륨을 남겨 두었다가 다른 서버에 연결할 수 있습니다. 반대로 서버가 놓인 물리 장비에 직접 달린 디스크(EC2 의 인스턴스 스토어)는 AWS 문서도 임시 저장용이라고 설명합니다.</p>
+
+    <h3>같은 볼륨을 두 서버에 연결하면</h3>
+    <p>네트워크로 뗐으니 서버 두 대에 동시에 연결하고 싶어집니다. 업로드 파일을 두 서버가 같이 볼 수 있을 것 같기 때문입니다. 이 상황을 리눅스 한 대에서 흉내 냈습니다. 디스크 이미지 파일 하나에 loop 장치를 두 개(<code>/dev/loop0</code>, <code>/dev/loop1</code>) 만들고, 하나는 A, 다른 하나는 B 로 삼아 각각 ext4 로 마운트했습니다. 장치 이름은 둘이지만 가리키는 저장 공간은 하나입니다.</p>
+    <p>장치를 굳이 둘로 나눈 데는 이유가 있습니다. 리눅스는 <strong>같은 장치</strong>를 두 폴더에 마운트하면 장부를 하나만 메모리에 두고 함께 씁니다. 그러면 두 폴더에서 같은 파일이 보이고 아무것도 사라지지 않습니다. 서버가 다르면 메모리도 다르므로, 장치를 나눠야 장부가 따로 생기는 상황이 됩니다.</p>
+    <p class="code-label">실측 — 같은 저장 공간을 장치 두 개로 마운트 (3번 반복해 모두 같은 결과)</p>
+    <table>
+      <thead><tr><th>순서</th><th>A 가 보는 파일</th><th>B 가 보는 파일</th></tr></thead>
+      <tbody>
+        <tr><td>1. 둘 다 마운트</td><td>없음</td><td>없음</td></tr>
+        <tr><td>2. A 가 <code>a1 a2 a3</code> 저장, 디스크에 반영</td><td><code>a1 a2 a3</code></td><td><strong>없음</strong> (못 본다)</td></tr>
+        <tr><td>3. B 가 <code>b1 b2 b3</code> 저장, 디스크에 반영</td><td><code>a1 a2 a3</code></td><td><code>b1 b2 b3</code></td></tr>
+        <tr><td>4. 둘 다 해제하고 다시 마운트</td><td colspan="2"><code>b1 b2 b3</code> 만 남음. <strong>A 의 파일이 사라졌다</strong></td></tr>
+      </tbody>
+    </table>
+    <p>에러는 한 번도 나지 않았습니다. 무슨 일이 있었는지 장치의 블록을 직접 읽어 확인했습니다. 최상위 폴더의 디렉터리 장부는 4133번 블록에 있었습니다.</p>
+    <ol class="ladder">
+      <li><strong>B 는 빈 장부를 기억한다</strong>마운트하고 목록을 볼 때 4133번 블록을 메모리에 올렸다. 이때는 파일이 없었다.</li>
+      <li><strong>A 가 4133번 블록을 고친다</strong>장치의 블록에는 이제 <code>a1 a2 a3</code> 이 적혀 있다. 장치는 이 사실을 B 에게 알려 주지 않는다. 블록 장치의 약속에는 "누가 고쳤다"는 알림이 없다.</li>
+      <li><strong>B 가 자기 기억 위에 덧붙여 쓴다</strong>B 는 메모리에 있던 빈 장부에 <code>b1 b2 b3</code> 을 더해 4133번 블록을 통째로 덮어쓴다. <code>a1 a2 a3</code> 이 사라진다.</li>
+    </ol>
+    <p>잃은 것은 이름만이 아닙니다. 검사 도구(<code>e2fsck</code>)는 A 의 파일이 쓰던 inode 12 ~ 14번이 "쓰는 중이라고 표시됐는데 실제로는 비어 있다"고 보고했습니다. 최상위 폴더의 inode 와 같은 블록에 있어서, B 가 그 블록을 내려쓸 때 함께 덮인 것입니다. 어느 블록이 비었는지를 적은 비트맵까지 어긋나면 서로의 파일 내용을 덮어쓸 수도 있습니다.</p>
+
+    <div class="box danger">
+      <span class="tag">⚠️ 핵심 통찰</span>
+      <p>블록 스토리지를 서버 여러 대에 연결하지 못하는 이유는 선이 하나라서가 아닙니다. <strong>장부가 각 서버의 메모리에 따로 있기 때문입니다.</strong> EBS 에도 한 볼륨을 여러 서버에 연결하는 Multi-Attach 기능이 있지만, AWS 문서는 XFS 나 EXT4 같은 일반 파일 시스템은 여러 서버가 동시에 쓰도록 만들어지지 않았으니 클러스터 파일 시스템을 쓰라고 안내합니다. 클러스터 파일 시스템(예: GFS2)은 서버끼리 잠금을 주고받아 장부를 맞춥니다.</p>
+    </div>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">서버와 디스크의 분리</p>
+        <ul><li>서버가 사라져도 볼륨은 남고, 다른 서버에 옮겨 붙인다</li><li>디스크인 척하므로 파일 시스템도 DB 도 고칠 필요가 없다</li><li>작은 부분만 고치는 능력이 그대로다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">가까움. 그리고 공유는 여전히 안 된다</p>
+        <ul><li>읽고 쓸 때마다 네트워크를 건넌다. EBS gp3 의 지연은 한 자릿수 밀리초다</li><li>EBS 볼륨은 같은 가용 영역에 있는 서버에만 연결된다</li><li>장부를 쓰는 서버가 가지므로, 보통은 한 번에 한 서버만 쓴다</li></ul>
+      </div>
+    </div>
+    <div class="box note">
+      <span class="tag">📎 용어: 가용 영역 (Availability Zone, AZ)</span>
+      <p><strong>가용 영역</strong> = 한 지역(리전) 안에서 전원과 네트워크를 따로 쓰도록 나눈 데이터센터 묶음. 한 곳에 사고가 나도 다른 곳은 버티게 하려는 구분입니다.</p>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> 볼륨, iSCSI, 연결(attach)과 마운트의 구분, 클러스터 파일 시스템.</p>
+  </section>
+
+  <!-- 05 -->
+  <section id="choice4">
+    <h2 class="sec"><span class="num">05</span>선택 ④ 장부를 스토리지 서버로 옮긴다</h2>
+    <p class="kicker">파일 스토리지 — 번호가 아니라 경로를 네트워크로 보낸다</p>
+    <p>서버마다 장부를 따로 가진 것이 문제였으니, 장부를 한 곳에만 두면 됩니다. 스토리지 서버가 블록 장치와 파일 시스템을 모두 갖고, 쓰는 서버들은 "2066번 블록" 대신 "<code>/notes/hello.txt</code> 를 열어 줘"라고 부탁합니다. 이것이 <strong>파일 스토리지</strong>입니다. 대표 프로토콜이 리눅스에서 많이 쓰는 <strong>NFS</strong>(Network File System)와 윈도우에서 많이 쓰는 SMB 이고, AWS EFS 는 NFS 로 접속하는 관리형 서비스입니다.</p>
+    <div class="diagram">블록 스토리지 (장부가 서버마다 따로)
+  서버 A [장부] ──번호──┐
+  서버 B [장부] ──번호──┴──▶ [블록 장치]
+
+파일 스토리지 (장부가 한 곳에)
+  서버 A ──경로──┐
+  서버 B ──경로──┴──▶ 스토리지 서버 [장부] ──번호──▶ [블록 장치]</div>
+    <p>04장과 같은 실험을 NFS 로 했습니다. 한 폴더를 두 곳에 마운트하되, 서버 두 대처럼 서로의 메모리를 나눠 쓰지 않도록 <code>nosharecache</code> 옵션을 붙였습니다. A 가 세 개, B 가 세 개를 저장하니, <strong>양쪽 모두에서 여섯 개가 다 보였습니다.</strong> B 에서 A 의 <code>a1.txt</code> 를 열어 내용도 읽었습니다. 파일을 만들 때 디렉터리 장부를 고치는 쪽이 스토리지 서버 하나뿐이라, 덮어쓸 "다른 장부"가 없습니다.</p>
+
+    <h3>대신 무엇이 늘었나</h3>
+    <p>이제 파일을 열고 닫는 일까지 네트워크를 건넙니다. 100바이트짜리 파일 100개로 요청 수를 세어 봤습니다.</p>
+    <table>
+      <thead><tr><th>한 일 (NFS 4.1)</th><th>서버로 보낸 요청</th></tr></thead>
+      <tbody>
+        <tr><td>작은 파일 100개 만들기</td><td>399번 (열기, 권한 확인, 쓰기, 닫기)</td></tr>
+        <tr><td>방금 만든 100개 다시 읽기</td><td>200번 (열기와 닫기. 내용은 메모리에 있어 읽기 요청은 0번)</td></tr>
+        <tr><td>10KB 파일 1개 만들기</td><td>3번</td></tr>
+      </tbody>
+    </table>
+    <p>요청 한 번의 왕복이 1ms 라면, 399번을 차례로 할 때 왕복에만 0.4초 가까이 듭니다. 총량은 10KB 로 같은데 파일 하나면 3번으로 끝납니다. 그래서 파일 스토리지는 큰 파일 몇 개보다 <strong>작은 파일 수만 개</strong>에서 훨씬 느리게 느껴집니다. 소스 코드 폴더나 <code>node_modules</code> 를 올려 두면 답답한 이유입니다. 참고로 AWS 문서는 EFS Standard 의 첫 바이트 지연을 조건이 가장 좋을 때 읽기 1ms, 쓰기 2.7ms 로 적습니다.</p>
+    <p>두 번째 줄에서 내용이 이미 메모리에 있는데도 열기 요청을 보낸 데는 까닭이 있습니다. 그사이 다른 서버가 파일을 고쳤는지 물어보는 것입니다. NFS 는 이렇게 <strong>열 때 확인하고, 닫을 때 고친 내용을 서버로 내려보냅니다.</strong> 이 약속을 <strong>close-to-open 일관성</strong>이라고 합니다. A 가 파일을 닫은 뒤에 B 가 열면 새 내용을 봅니다. 하지만 둘이 동시에 열어 두고 쓰는 동안에는 서로의 변경이 바로 보인다는 보장이 없습니다. 그런 프로그램은 파일 잠금을 따로 써야 합니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">여러 서버의 공유</p>
+        <ul><li>장부가 하나라 서버 여러 대가 같은 폴더를 쓴다</li><li>경로로 열고 고치는 기존 프로그램이 거의 그대로 돈다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">혼자 쓸 때의 속도와 확실함</p>
+        <ul><li>열기, 닫기, 권한 확인까지 왕복이 된다</li><li>동시에 쓰는 동안의 일관성은 약하다</li><li>폴더 구조, 잠금, 열린 파일을 스토리지 서버가 모두 관리해야 해서, 규모를 키울수록 맞출 것이 많다</li></ul>
+      </div>
+    </div>
+    <p><strong>이 선택에서 생긴 개념:</strong> NFS, 공유 폴더, close-to-open 일관성, 파일 잠금.</p>
+  </section>
+
+  <!-- 06 -->
+  <section id="choice5">
+    <h2 class="sec"><span class="num">06</span>선택 ⑤ 고쳐 쓰기를 포기한다</h2>
+    <p class="kicker">객체 저장소 — 이름과 통째 교체만 남긴다</p>
+    <p>사용자가 올린 사진 수억 장을 생각해 봅시다. 사진은 한 번 올라가면 가운데 몇 바이트만 고칠 일이 거의 없습니다. 폴더 이름을 바꾸거나 파일을 잠글 일도 드뭅니다. 파일 스토리지가 애써 지키는 약속 대부분이 여기서는 쓰이지 않습니다.</p>
+    <p><strong>객체 저장소</strong>는 그 약속을 덜어 냈습니다. 남은 것은 HTTP 요청 몇 가지입니다.</p>
+    <table>
+      <thead><tr><th>요청</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><td><code>PUT</code> 키</td><td>객체를 통째로 저장. 같은 키가 있으면 통째로 바꾼다</td></tr>
+        <tr><td><code>GET</code> 키</td><td>객체 받기. <code>Range</code> 헤더로 일부만 받을 수도 있다</td></tr>
+        <tr><td><code>DELETE</code> 키</td><td>객체 삭제</td></tr>
+        <tr><td>목록</td><td>어떤 글자로 시작하는 키들 나열</td></tr>
+      </tbody>
+    </table>
+    <div class="box note">
+      <span class="tag">📎 용어: 객체, 키, 버킷</span>
+      <p><strong>객체</strong> = 데이터 한 덩어리와 그에 딸린 정보(종류, 크기, 올린 시각 등). <strong>키</strong> = 객체의 이름인 문자열. <strong>버킷</strong> = 객체를 담는 가장 큰 통. 버킷과 키를 알면 객체 하나가 정해집니다.</p>
+    </div>
+
+    <h3>일부 읽기는 되는데 일부 쓰기는 안 된다</h3>
+    <p>S3 와 같은 API 를 흉내 내는 서버(moto)에 100MB 객체를 올리고 요청을 기록했습니다. 1바이트만 읽는 <code>GET</code> 은 정확히 1바이트를 돌려줬습니다. 1바이트를 고치려고 <code>PUT</code> 을 쓰니 104,857,600바이트를 새로 보내야 했습니다. S3 문서에도 <code>PUT</code> 은 객체의 일부만 추가하는 일이 없고 전체를 넣는다고 적혀 있습니다.</p>
+    <p>큰 객체라면 올리는 양을 줄이는 길은 있습니다. 객체를 여러 조각으로 나눠 올리는 <strong>멀티파트 업로드</strong>에서는, 바뀌지 않은 구간을 "기존 객체의 여기부터 여기까지 복사"라고 S3 에 시킬 수 있습니다(<code>UploadPartCopy</code>). 같은 실험을 이 방법으로 하니 5MB 조각 하나만 올리면 됐습니다(마지막 조각이 아니면 5MB 가 최소 크기입니다). 그래도 기존 객체를 고친 것은 아닙니다. S3 안에서 <strong>100MB 짜리 새 객체를 조립해 옛것과 바꾼 것</strong>입니다.</p>
+    <p>대신 얻는 것이 있습니다. 객체는 늘 <strong>온전한 옛것이거나 온전한 새것</strong>입니다. S3 는 누가 덮어쓰는 도중에 읽어도 둘 중 하나가 나오고, 반쯤 섞인 내용은 나오지 않는다고 보장합니다. 사본을 여러 곳에 두는 쪽에서도 "이 사본은 몇 번째 수정까지 반영됐나"를 바이트 단위로 맞출 필요 없이 통째로 다루면 됩니다.</p>
+
+    <h3>폴더가 없다</h3>
+    <p>S3 일반 버킷은 평평합니다. <code>photos/2026/cat.jpg</code> 는 <code>photos</code> 폴더 안의 파일이 아니라 <strong>빗금이 들어간 이름 하나</strong>입니다. 콘솔에서 폴더처럼 보이는 것은 같은 글자로 시작하는 키를 묶어 보여 주기 때문입니다. 실험에서도 파일 시스템이라면 함께 있을 수 없는 이름들이 나란히 저장됐습니다.</p>
+<pre><code>photos                  <span class="c-com">← 객체</span>
+photos//x               <span class="c-com">← 빗금 두 개도 그냥 글자</span>
+photos/2026/cat.jpg     <span class="c-com">← photos 가 객체인데 그 "아래"에도 객체</span></code></pre>
+    <p>그래서 "폴더 이름 바꾸기"가 비쌉니다. 파일 시스템은 장부 한 줄을 고치면 되지만, 일반 버킷에서는 그 글자로 시작하는 객체를 <strong>하나씩 새 키로 복사하고 원본을 지워야</strong> 합니다. 객체가 만 개면 복사도 삭제도 만 개 분량입니다.</p>
+    <p>키끼리 관계가 없다는 점은 규모를 키울 때 힘이 됩니다. 어떤 키를 저장할 때 상위 폴더 장부를 고치거나 잠글 필요가 없으니, 키를 범위별로 나눠 여러 기계에 맡기기 쉽습니다. S3 문서는 이렇게 나뉜 키 범위 하나가 초당 쓰기 3,500번, 읽기 11,000번 이상을 받고, 요청이 늘면 범위를 더 나눠 자동으로 늘어난다고 설명합니다. 그 대가로 여러 키를 한꺼번에 바꾸는 원자적 요청은 없습니다.</p>
+
+    <div class="box warn">
+      <span class="tag">⚠️ 예전 지식 하나</span>
+      <p>"S3 는 덮어쓴 직후 읽으면 옛 내용이 나올 수 있다"는 설명이 아직 돌아다닙니다. 지금 S3 는 저장, 덮어쓰기, 삭제가 성공한 뒤의 읽기에 새 상태를 돌려준다고 보장합니다(강한 읽기 일관성). 다만 두 사람이 같은 키에 동시에 <code>PUT</code> 하면 한쪽이 다른 쪽을 덮습니다. 막고 싶으면 "아직 없을 때만"(<code>If-None-Match</code>), "내가 읽은 그 버전일 때만"(<code>If-Match</code>) 조건을 붙입니다.</p>
+    </div>
+
+    <h3>오래 버티는 쪽으로</h3>
+    <p>AWS 가 밝힌 설계 목표를 나란히 놓으면 두 서비스가 무엇을 노리는지 보입니다.</p>
+    <table>
+      <thead><tr><th></th><th>EBS gp3 (블록)</th><th>S3 Standard (객체)</th></tr></thead>
+      <tbody>
+        <tr><td>연간 내구성</td><td>99.8 ~ 99.9%<br>(볼륨 1,000개 중 한 해 최대 2개 고장)</td><td>99.999999999%<br>(9가 11개)</td></tr>
+        <tr><td>사본 위치</td><td>한 가용 영역 안 여러 서버</td><td>가용 영역 3곳 이상</td></tr>
+        <tr><td>지연</td><td>한 자릿수 ms</td><td>작은 객체 약 100 ~ 200ms</td></tr>
+      </tbody>
+    </table>
+    <p>블록 스토리지는 DB 가 초당 수천 번 작은 칸을 고쳐도 되게 빠른 쪽을, 객체 저장소는 느려도 잃어버리지 않는 쪽을 골랐습니다. EBS 볼륨 하나만 믿지 말고 스냅샷(08장)을 남겨야 하는 이유도 첫 줄에 있습니다.</p>
+
+    <div class="split">
+      <div class="card cmd">
+        <h4>✅ 우선한 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">규모, 내구성, 어디서나 접근</p>
+        <ul><li>용량을 미리 정하지 않고 계속 넣는다</li><li>마운트 없이 HTTP 로 쓰므로, 서버를 거치지 않고 브라우저가 바로 받을 수도 있다</li><li>읽는 쪽은 온전한 객체만 본다</li></ul>
+      </div>
+      <div class="card qry">
+        <h4>🗑️ 버린 것</h4>
+        <p style="font-size:15px;margin:4px 0 0">파일다운 조작</p>
+        <ul><li>일부 고치기와 덧붙이기가 없다</li><li>이름 바꾸기는 복사 + 삭제다</li><li>폴더와 잠금이 없고, 요청 한 번이 느리다</li></ul>
+      </div>
+    </div>
+    <p style="font-size:15px">예외도 있습니다. S3 의 디렉터리 버킷(Express One Zone)은 덧붙이기와 이름 바꾸기를 지원합니다. 이 장의 설명은 보통 쓰는 일반 버킷 기준입니다.</p>
+    <p><strong>이 선택에서 생긴 개념:</strong> 객체, 키, 버킷, 접두사(prefix), 조건부 쓰기.</p>
+  </section>
+
+  <!-- 07 -->
+  <section id="layers">
+    <h2 class="sec"><span class="num">07</span>세 창구는 서로의 위에 얹힌다</h2>
+    <p class="kicker">무엇으로 만들었나가 아니라 무엇을 약속하나</p>
+    <p>여기까지 오면 "블록이 맨 아래, 그 위에 파일, 그 위에 객체"라고 정리하고 싶어집니다. 실제 제품은 그렇게 쌓여 있지 않습니다.</p>
+    <table>
+      <thead><tr><th>예</th><th>밑에 있는 것</th><th>내미는 창구</th></tr></thead>
+      <tbody>
+        <tr><td>02장의 loop 장치</td><td>파일 하나</td><td>블록</td></tr>
+        <tr><td>Ceph RBD</td><td>객체 저장소(RADOS)</td><td>블록</td></tr>
+        <tr><td>CephFS</td><td>객체 저장소(RADOS)</td><td>파일</td></tr>
+        <tr><td>S3 Files</td><td>S3 버킷 (EFS 기반 고속 저장 층을 앞에 둠)</td><td>파일</td></tr>
+        <tr><td>EBS 스냅샷</td><td>S3 에 보관</td><td>블록 볼륨으로 복원</td></tr>
+      </tbody>
+    </table>
+    <p>Ceph 는 여러 서버의 디스크를 묶어 쓰는 오픈소스 스토리지입니다. 안쪽은 모두 객체로 저장하면서, 같은 클러스터에서 블록도 파일도 S3 호환 객체도 내줍니다. 그러니 블록, 파일, 객체는 데이터가 <strong>속에서 어떻게 저장되는지</strong>를 가르는 말이 아니라, <strong>쓰는 쪽이 어떤 약속을 받는지</strong>를 가르는 말입니다.</p>
+
+    <div class="box danger">
+      <span class="tag">⚠️ 마운트된다고 파일 스토리지는 아니다</span>
+      <p>Mountpoint for Amazon S3 는 버킷을 폴더처럼 마운트해 줍니다. <code>ls</code> 도 되고 파일 읽기도 됩니다. 하지만 일반 버킷에서는 기존 파일의 일부를 고칠 수 없고, 이름 바꾸기도 거절됩니다. 새 파일은 처음부터 끝까지 순서대로만 쓸 수 있습니다. 겉모습은 폴더여도 약속은 객체 저장소의 것입니다. 새 저장소를 만나면 "마운트되나?" 대신 <strong>"일부 고치기, 이름 바꾸기, 여러 서버의 동시 쓰기가 되나?"</strong>를 물어보면 됩니다.</p>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section id="practice">
+    <h2 class="sec"><span class="num">08</span>실무 — 고르는 법과 Django 에서 걸리는 곳</h2>
+    <p class="kicker">"어떻게 고치고, 누가 같이 쓰나"부터 묻는다</p>
+
+    <h3>1. 세 가지 질문으로 고른다</h3>
+    <ol class="ladder">
+      <li><strong>작은 부분을 자주 고치나? 쓰는 서버가 한 대인가?</strong>둘 다 그렇다면 블록 스토리지. PostgreSQL, MySQL 의 데이터 폴더, 서버의 운영체제 디스크가 여기에 들어간다. DB 는 큰 파일의 8KB, 16KB 조각을 쉴 새 없이 고치고, 커밋할 때마다 변경 로그가 디스크에 확실히 내려갔는지 확인한다(기본 설정 기준).</li>
+      <li><strong>통째로 올리고 통째로 받나?</strong>그렇다면 객체 저장소. 업로드 이미지와 영상, 내보낸 엑셀, 백업, 정적 파일, 로그 묶음. 서버가 몇 대든 상관없고 용량을 미리 잡지 않아도 된다.</li>
+      <li><strong>여러 서버가 경로로 열고 고쳐야 하나?</strong>그리고 그 프로그램을 객체 저장소용으로 바꿀 수 없다면 파일 스토리지. 공유 폴더를 전제로 만든 기존 프로그램, 여러 서버가 함께 쓰는 작업 폴더가 여기에 들어간다.</li>
+    </ol>
+    <p>웹 서비스를 새로 만든다면 대개 앞의 두 가지로 충분합니다. DB 는 블록에, 사용자 파일은 객체에 둡니다. PostgreSQL 은 NFS 위에서도 돌릴 수 있지만, 문서는 마운트를 <code>hard</code> 옵션으로 해야 하고 네트워크에 문제가 생기면 프로세스가 끝없이 멈출 수 있다고 경고합니다.</p>
+
+    <h3>2. 서버가 두 대가 되면 로컬 MEDIA_ROOT 가 깨진다</h3>
+    <p>Django 의 기본 파일 저장소(<code>FileSystemStorage</code>)는 업로드 파일을 그 서버의 디스크에 씁니다. 서버가 한 대일 때는 문제가 없습니다. 두 대로 늘리면 A 가 받은 이미지를 B 는 모르므로, 같은 주소가 요청마다 보였다 안 보였다 합니다. 컨테이너로 배포한다면 한 대여도 위험합니다. 컨테이너 안에 쓴 파일은 컨테이너를 지우면 함께 사라집니다.</p>
+    <p>이때 블록 볼륨을 양쪽에 연결하는 것은 답이 아닙니다(04장). <code>django-storages</code> 로 저장소를 S3 로 바꾸는 것이 흔한 길입니다. 다만 모델 코드가 그대로여도 <strong>약속은 바뀝니다.</strong> 같은 코드를 두 저장소에서 돌려 봤습니다.</p>
+    <p class="code-label">실측 — Django 6.1 · django-storages 1.14 (S3 쪽은 moto)</p>
+    <table>
+      <thead><tr><th>코드</th><th>로컬 (<code style="text-transform:none">FileSystemStorage</code>)</th><th>S3 (<code style="text-transform:none">S3Storage</code>)</th></tr></thead>
+      <tbody>
+        <tr><td><code>doc.txt</code> 를 두 번 저장</td><td>두 번째는 <code>doc_3olC8JN.txt</code></td><td><strong>첫 파일을 덮어씀</strong></td></tr>
+        <tr><td><code>.path</code></td><td><code>/tmp/media/doc.txt</code></td><td><code>NotImplementedError</code></td></tr>
+        <tr><td><code>open(…, "ab")</code> 로 덧붙이기</td><td>됨</td><td><code>write()</code> 에서 예외</td></tr>
+      </tbody>
+    </table>
+    <p>첫 줄은 예외도 없이 남의 파일을 덮어쓰므로 가장 위험합니다. 두 사용자가 모두 <code>profile.jpg</code> 를 올리는 상황을 떠올려 보세요. <code>file_overwrite=False</code> 로 바꾸면 로컬처럼 새 이름을 붙입니다. 이 방식도 이름이 있는지 먼저 확인한 뒤 올리는 두 단계라, 처음부터 겹치지 않는 키(UUID 등)를 만드는 편이 더 안전합니다.</p>
+    <p>나머지 둘은 "서버 디스크에 파일이 있다"고 가정한 코드입니다. 임시 파일에서 작업하고 통째로 올리도록 바꿉니다.</p>
+    <p class="code-label">❌ 로컬 디스크를 가정한 코드</p>
+<pre><code><span class="c-com"># S3Storage 에서는 .path 가 NotImplementedError</span>
+subprocess.run([<span class="c-str">"ffmpeg"</span>, <span class="c-str">"-i"</span>, video.file.path, out_path], check=<span class="c-kw">True</span>)
+
+<span class="c-com"># 객체에는 덧붙이기가 없다</span>
+<span class="c-kw">with</span> default_storage.open(<span class="c-str">"reports/2026-12.csv"</span>, <span class="c-str">"ab"</span>) <span class="c-kw">as</span> f:
+    f.write(line)</code></pre>
+    <p class="code-label">✅ 임시 파일로 받아 쓰고, 다 만든 뒤 한 번에 올리기</p>
+<pre><code><span class="c-kw">with</span> video.file.open(<span class="c-str">"rb"</span>) <span class="c-kw">as</span> src, tempfile.NamedTemporaryFile(suffix=<span class="c-str">".mp4"</span>) <span class="c-kw">as</span> tmp:
+    shutil.copyfileobj(src, tmp)
+    tmp.flush()
+    subprocess.run([<span class="c-str">"ffmpeg"</span>, <span class="c-str">"-i"</span>, tmp.name, out_path], check=<span class="c-kw">True</span>)
+
+<span class="c-kw">with</span> tempfile.TemporaryFile() <span class="c-kw">as</span> tmp:
+    <span class="c-kw">for</span> line <span class="c-kw">in</span> build_lines():        <span class="c-com"># 새로 더할 줄이 아니라 보고서 전체 줄 (bytes)</span>
+        tmp.write(line)
+    tmp.seek(<span class="c-num">0</span>)
+    report.file_name = default_storage.save(<span class="c-str">"reports/2026-12.csv"</span>, File(tmp))
+    report.save()                       <span class="c-com"># 실제로 저장된 이름을 DB 에 남긴다</span></code></pre>
+    <p><code>save()</code> 는 실제로 저장한 이름을 돌려줍니다. 로컬 저장소나 <code>file_overwrite=False</code> 인 S3 에서는 같은 이름이 이미 있으면 다른 이름이 붙으므로, 다음에 읽을 때는 처음 정한 이름이 아니라 <strong>돌려받은 이름</strong>을 써야 합니다. 그러지 않으면 보고서를 다시 만들어도 옛 파일을 계속 읽습니다.</p>
+
+    <div class="box tip">
+      <span class="tag">✅ 실무 감각: 임시 이름으로 쓰고 바꿔치기</span>
+      <p>파일 시스템에서는 다 쓰기 전의 파일을 남이 읽지 않게 하려고 <code>report.tmp</code> 에 쓴 뒤 <code>report.csv</code> 로 이름을 바꾸곤 합니다. 같은 파일 시스템 안의 이름 바꾸기는 한순간에 바뀌고 비용도 거의 없기 때문입니다. S3 로 옮길 때 이 습관까지 가져가면 복사와 삭제만 늘어납니다. S3 는 올리기가 끝나야 객체가 보이므로, 처음부터 최종 키로 올리면 됩니다.</p>
+    </div>
+
+    <h3>3. 볼륨을 늘렸는데 용량이 그대로일 때</h3>
+    <p>디스크가 꽉 차서 콘솔에서 EBS 볼륨을 두 배로 늘렸는데 <code>df</code> 는 그대로인 일이 있습니다. 장치와 파일 시스템이 다른 층이라서입니다. 64MB 장치를 128MB 로 늘려 재현했습니다.</p>
+    <p class="code-label">실측 — 장치만 커지고 파일 시스템은 그대로 (출력 정리)</p>
+<pre><code>$ lsblk /dev/loop0       <span class="c-com"># 장치</span>          128M
+$ df -h /mnt/a           <span class="c-com"># 파일 시스템</span>     56M     <span class="c-com">← 아직 옛 크기</span>
+
+$ resize2fs /dev/loop0   <span class="c-com"># ext4 에게 장치가 커졌다고 알린다</span>
+$ df -h /mnt/a                             120M</code></pre>
+    <p>장부에 적힌 크기를 고쳐 줘야 새 칸을 쓰기 시작합니다. 실제 서버에서는 볼륨 안을 파티션으로 나눠 둔 경우가 많아 <strong>볼륨 → 파티션(<code>growpart</code>) → 파일 시스템(ext4 는 <code>resize2fs</code>, XFS 는 <code>xfs_growfs</code>)</strong> 순서로 늘립니다. EBS 볼륨은 늘릴 수만 있고 줄일 수는 없으니, 처음부터 크게 잡기보다 모자랄 때 늘리는 편이 낫습니다.</p>
+
+    <h3>4. 스냅샷은 파일이 아니라 블록을 찍는다</h3>
+    <p>EBS <strong>스냅샷</strong>은 어느 시점의 볼륨 블록을 통째로 떠 두는 백업입니다. 두 번째부터는 바뀐 블록만 저장합니다. 블록 스토리지는 파일을 모르므로, 스냅샷도 어떤 파일이 쓰는 도중이었는지 모릅니다. 그 순간 프로그램이나 운영체제 메모리에만 있고 볼륨에 내려오지 않은 내용은 빠집니다.</p>
+    <p>그래서 AWS 는 스냅샷을 찍을 때 쓰기를 멈추거나 마운트를 풀라고 권합니다. PostgreSQL 은 이런 사본으로 켜면 갑자기 전원이 나갔던 것처럼 인식하고, 변경 로그(WAL)를 다시 적용해 복구합니다. 다만 데이터와 WAL 이 서로 다른 볼륨에 있다면 두 스냅샷의 시점이 정확히 같아야 합니다. 어느 경우든 스냅샷으로 실제로 DB 를 켜 봐야 쓸 수 있는 백업인지 알 수 있습니다.</p>
+  </section>
+
+  <!-- 09 -->
+  <section id="cheatsheet">
+    <h2 class="sec"><span class="num">09</span>한 장 요약 치트시트</h2>
+    <div class="tldr">
+      <span class="tag">파일 시스템과 저장장치는 왜 다른가</span>
+      <p><strong>저장장치는 번호 붙은 칸을 읽고 쓸 뿐이고, 이름은 파일 시스템이 붙입니다.</strong> 장치가 의미를 모르기로 한 덕분에 어떤 파일 시스템이든 올릴 수 있고, 네트워크 너머로 떼어 빌려줄 수도 있습니다. 그렇게 빌려주는 장치가 블록 스토리지입니다.</p>
+    </div>
+    <div class="tldr">
+      <span class="tag">파일 스토리지와 객체 저장소는 왜 다른가</span>
+      <p><strong>파일 스토리지는 파일의 약속을 지키면서 공유하고, 객체 저장소는 그 약속을 덜어 내고 규모와 내구성을 얻습니다.</strong> 파일 스토리지에서는 일부를 고치고 이름을 바꿀 수 있지만 조작마다 서버와 왕복합니다. 객체 저장소는 키 하나에 덩어리 하나를 통째로 넣고 빼기만 해서, 고치려면 새 객체로 바꿔야 합니다.</p>
+    </div>
+    <table>
+      <thead><tr><th>선택</th><th>우선한 것 / 버린 것</th><th>생긴 개념</th></tr></thead>
+      <tbody>
+        <tr><td>① 장치는 번호만</td><td>단순한 약속 / 데이터의 의미</td><td>LBA, 블록 장치</td></tr>
+        <tr><td>② 파일 시스템</td><td>이름과 속도 / 여럿이 함께 쓰기</td><td>디렉터리, inode, 저널</td></tr>
+        <tr><td>③ 블록 스토리지</td><td>서버와 디스크 분리 / 가까움 (공유는 여전히 안 됨)</td><td>볼륨, iSCSI, 클러스터 파일 시스템</td></tr>
+        <tr><td>④ 파일 스토리지</td><td>공유 / 왕복 없는 속도</td><td>NFS, close-to-open</td></tr>
+        <tr><td>⑤ 객체 저장소</td><td>규모와 내구성 / 일부 고치기, 이름 바꾸기</td><td>객체, 키, 버킷</td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>기억할 것</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>무엇을 어디에</td><td>DB 와 OS 디스크는 블록, 업로드 파일과 백업은 객체, 경로로 공유해야 하는 기존 프로그램은 파일</td></tr>
+        <tr><td>볼륨 하나를 서버 두 대에</td><td>일반 파일 시스템이면 조용히 파일을 잃는다</td></tr>
+        <tr><td>로컬 → S3 전환 점검</td><td><code>.path</code>, 덧붙이기, 같은 이름 덮어쓰기, 이름 바꾸기</td></tr>
+        <tr><td>볼륨을 늘린 뒤</td><td>파티션과 파일 시스템도 늘린다</td></tr>
+        <tr><td>처음 보는 저장소</td><td>일부 고치기, 이름 바꾸기, 동시 쓰기가 되는지 묻는다</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="wrap">
+  <h3>더 읽어보기 (출처)</h3>
+  <ul>
+    <li>AWS EBS 문서 — <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html">EBS volumes</a> (서버와 독립된 수명, 같은 가용 영역) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-using-volumes.html">Make a volume available for use</a> (새 볼륨은 파일 시스템이 없는 블록 장치) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/nvme-ebs-volumes.html">EBS volumes and NVMe</a> (장치 이름) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes-multi.html">Multi-Attach</a> (XFS · EXT4 는 동시 접근용이 아님) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html">General Purpose SSD</a> (gp3 지연과 내구성) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/recognize-expanded-volume-linux.html">Extend the file system</a> · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html">Modify a volume</a> (축소 불가) · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-snapshots.html">Snapshots</a> · <a href="https://docs.aws.amazon.com/ebs/latest/userguide/ebs-creating-snapshot.html">Create snapshots</a> (증분, S3 보관, 캐시된 데이터 제외)</li>
+    <li>AWS — <a href="https://aws.amazon.com/ebs/features/">EBS features</a> (한 가용 영역 안 여러 서버에 복제) · <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html">Instance store</a> (임시 블록 스토리지) · <a href="https://aws.amazon.com/about-aws/whats-new/2006/03/13/announcing-amazon-s3---simple-storage-service/">S3 발표(2006)</a> · <a href="https://aws.amazon.com/blogs/aws/amazon-elastic/">EBS 발표(2008)</a></li>
+    <li>AWS S3 문서 — <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html">What is Amazon S3</a> (강한 일관성, 키 단위 원자성, 여러 키 원자성 없음) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html">PutObject</a> (일부만 추가하지 않음) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_UploadPartCopy.html">UploadPartCopy</a> (기존 객체의 구간 복사) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html">Multipart upload limits</a> (조각 최소 5MB) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-folders.html">Organizing objects using folders</a> (평평한 구조) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/copy-object.html">Copying, moving, and renaming</a> (이름 바꾸기 = 복사 + 삭제) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html">Conditional writes</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html">Performance</a> (키 범위별 요청 수, 100~200ms) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/DataDurability.html">Data protection</a> (내구성 설계값, 가용 영역 3곳) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-objects-append.html">Appending data</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/API/API_RenameObject.html">RenameObject</a> (디렉터리 버킷 전용) · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-files.html">S3 Files</a></li>
+    <li>파일 스토리지 — <a href="https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html">EFS: How it works</a> · <a href="https://docs.aws.amazon.com/efs/latest/ug/performance.html">EFS performance</a> (첫 바이트 지연) · <a href="https://man7.org/linux/man-pages/man5/nfs.5.html">nfs(5)</a> (close-to-open 과 속성 캐시) · <a href="https://www.postgresql.org/docs/17/creating-cluster.html">PostgreSQL 17: Creating a Database Cluster</a> (NFS 와 <code>hard</code> 옵션)</li>
+    <li>블록과 파일 시스템 — <a href="https://en.wikipedia.org/wiki/Logical_block_addressing">Logical block addressing</a> (원통 · 헤드 · 섹터 방식에서 LBA 로) · <a href="https://www.rfc-editor.org/rfc/rfc7143">RFC 7143 iSCSI</a> · <a href="https://docs.kernel.org/filesystems/ext4/blocks.html">ext4 Blocks</a> (블록 크기) · <a href="https://docs.kernel.org/filesystems/gfs2/index.html">GFS2</a> (공유 블록 장치용 클러스터 파일 시스템) · <a href="https://man7.org/linux/man-pages/man2/rename.2.html">rename(2)</a> (원자적 교체) · <a href="https://www.postgresql.org/docs/17/backup-file.html">PostgreSQL 17: File System Level Backup</a> (스냅샷 복구와 WAL)</li>
+    <li>창구를 겹친 예 — <a href="https://docs.ceph.com/en/latest/rbd/">Ceph Block Device</a> · <a href="https://docs.ceph.com/en/latest/cephfs/">CephFS</a> · <a href="https://github.com/awslabs/mountpoint-s3/blob/main/doc/SEMANTICS.md">Mountpoint for Amazon S3: semantics</a> (순차 쓰기, 이름 바꾸기 거절)</li>
+    <li>Django — <a href="https://docs.djangoproject.com/en/5.2/ref/files/storage/">File storage API</a> · <a href="https://django-storages.readthedocs.io/en/latest/backends/amazon-S3.html">django-storages: Amazon S3</a> (<code>file_overwrite</code> 기본값) · <a href="https://docs.docker.com/engine/storage/drivers/">Docker storage drivers</a> (컨테이너 쓰기 층은 컨테이너와 함께 사라짐)</li>
+    <li>로컬 재현 — Docker 리눅스 컨테이너(커널 6.12, Debian 12), ext4 · NBD · NFS-Ganesha(NFS 4.1), moto 5.2, boto3 1.45, Django 6.1, django-storages 1.14. 서버 두 대 실험은 한 컨테이너에서 흉내 냈습니다. 블록은 이미지 파일 하나에 loop 장치 두 개(<code>losetup --direct-io=on</code>)를, NFS 는 <code>nosharecache</code> 마운트 두 개를 썼습니다. S3 API 실험은 실제 S3 가 아니라 moto 로 했습니다.</li>
+  </ul>
+  <a class="backlink" href="index.html">← 금주의 키워드 전체 목록</a>
+</footer>
+
+<!-- TOC 현재 위치 하이라이트 -->
+<script>
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      const a = map.get(e.target.id);
+      if (a && e.isIntersecting) {
+        links.forEach(l => { l.style.color = ''; l.style.fontWeight = ''; });
+        a.style.color = 'var(--accent)';
+        a.style.fontWeight = '700';
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('main section[id]').forEach(s => obs.observe(s));
+</script>
+
+</body>
+</html>
